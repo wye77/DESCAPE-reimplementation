@@ -51,16 +51,21 @@ def expand_beam(beam, log_probs, signals, eos_id, config=DecoderConfig(), min_le
         raise ValueError("min_length cannot be negative")
     if beam.finished:
         return [beam]
+    # Some chat models have several valid end-of-turn or end-of-text IDs.
+    if isinstance(eos_id, int):
+        stop_ids = (eos_id,)
+    else:
+        stop_ids = tuple(eos_id)
     blocked = ()
     if len(beam.tokens) + 1 < min_length:
-        blocked = (eos_id,)
+        blocked = stop_ids
     candidates = select_candidates(log_probs, config.candidates_per_beam, blocked)
     children = []
     for token in candidates:
         increment = token_score(log_probs[token], signals[token], config)  # 应用equation 7
         tokens = beam.tokens + (token,)
         score = beam.score + increment
-        finished = token == eos_id
+        finished = token in stop_ids
         children.append(Beam(tokens, score, finished))
     return children
 

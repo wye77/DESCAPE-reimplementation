@@ -1,0 +1,14 @@
+universe = container
+container_image = docker://pytorch/pytorch:2.11.0-cuda12.8-cudnn9-devel
+executable = run.sh
+should_transfer_files = YES
+when_to_transfer_output = ON_SUCCESS
+success_exit_code = 0
+arguments = $(stage) $(idx) $(Cluster).$(Process)
+output = logs/$(stage)-$(idx)-$(Cluster).out
+error = logs/$(stage)-$(idx)-$(Cluster).err
+log = logs/$(stage)-$(Cluster).log
+requirements = (HasCHTCStaging == true)
+transfer_input_files = code.tar, experiment.json, $(inputs)
+transfer_output_files = $(outputs), timing.json
+transfer_output_remaps = "$(remaps)"

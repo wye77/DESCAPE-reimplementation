@@ -1,0 +1,6 @@
+stage = generate
+request_cpus = 2
+request_memory = 48GB
+request_disk = 60GB
+request_gpus = 1
+gpus_minimum_memory = 24000

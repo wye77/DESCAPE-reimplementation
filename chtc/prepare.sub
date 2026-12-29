@@ -1,0 +1,4 @@
+stage = prepare
+request_cpus = 2
+request_memory = 48GB
+request_disk = 60GB

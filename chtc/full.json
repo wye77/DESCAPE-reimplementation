@@ -1,0 +1,26 @@
+{
+  "model": "Qwen/Qwen2.5-7B-Instruct",
+  "dataset": "databricks/databricks-dolly-15k",
+  "num_samples": 3000,
+  "shard_size": 50,
+  "min_steps": 5,
+  "max_steps": 128,
+  "top_k": 10,
+  "span": [
+    12,
+    18
+  ],
+  "dtype": "torch.float16",
+  "seed": 42,
+  "epochs": 30,
+  "batch_size": 512,
+  "lr": 0.0003,
+  "val_ratio": 0.2,
+  "delta": 1,
+  "beta": 2,
+  "dropout": 0.1,
+  "prompt": "What is the capital of France?",
+  "max_new_tokens": 16,
+  "model_dir": "auto",
+  "dataset_file": "auto"
+}

@@ -1,0 +1,4 @@
+stage = validate
+request_cpus = 2
+request_memory = 16GB
+request_disk = 28GB

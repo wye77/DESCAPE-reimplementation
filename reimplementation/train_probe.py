@@ -77,11 +77,17 @@ def validate(probe, loader, device, delta=1.0):
 def load_checkpoint(path, device="cpu"):
     """Restore the independent head in evaluation mode and return its metadata."""
     checkpoint = torch.load(path, map_location="cpu", weights_only=True)
+    probe = restore_probe(checkpoint, device)
+    return probe, checkpoint
+
+
+def restore_probe(checkpoint, device):
+    """Build the Task 03 head from an already loaded Task 04 dictionary."""
     probe = Probe(checkpoint["hidden_size"], dropout=checkpoint["config"]["dropout"])
     probe.load_state_dict(checkpoint["probe_state"])
     probe.to(device)
     probe.eval()
-    return probe, checkpoint
+    return probe
 
 
 def save_checkpoint(path, probe, dataset, config, metrics, validation_groups):
@@ -100,7 +106,7 @@ def save_checkpoint(path, probe, dataset, config, metrics, validation_groups):
     temporary.replace(path)
 
 
-def train(args):
+def train(args, dataset=None):
     """Run Appendix G training on candidate mini-batches; validation stays ordered."""
     if args.epochs < 1 or args.batch_size < 1 or args.lr <= 0:
         raise ValueError("Require positive epochs, batch size and learning rate")
@@ -111,7 +117,8 @@ def train(args):
     torch.manual_seed(args.seed)
     shuffle_generator = torch.Generator().manual_seed(args.seed)
 
-    dataset = CandidateDataset(args.dataset_path)
+    if dataset is None:
+        dataset = CandidateDataset(args.dataset_path)
     training, validation, validation_groups = split_candidates(dataset, args.val_ratio, args.seed)
     train_loader = DataLoader(training, batch_size=args.batch_size, shuffle=True,
                               generator=shuffle_generator)

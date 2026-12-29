@@ -557,3 +557,393 @@ training, validation ties, checkpoint selection and reload, and seeded replay.
 These results use random weights and synthetic data. No pretrained Qwen
 accuracy, real Dolly statistics, CUDA performance or CHTC compatibility
 has been measured.
+
+## Task 05 — End-to-end DESCAPE decoding
+
+### Files and recommended reading order
+
+1. [inference.py](inference.py) loads a local or cached causal LM and tokenizer,
+   formats a prompt and computes next-token log probabilities.
+2. [probe_data.py](probe_data.py) shares `forward_with_hidden` with Task 03.
+   This helper runs only the original model. Label collection separately runs
+   the MLP-ablated view after the helper returns.
+3. [generation.py](generation.py) connects a real LM to Task 01's provider
+   interface. Read `Decoder.generate` first, then `Decoder.candidates`,
+   `top_candidates` and `load_trained_probe`. [train_probe.py](train_probe.py)
+   shares the existing checkpoint restoration logic via `restore_probe`.
+4. [probe.py](probe.py), [scoring.py](scoring.py) and [beam_search.py](beam_search.py)
+   build features, predict the signal, score children and select the result.
+   The search accepts a single EOS ID or a sequence of stop IDs.
+5. [generate.py](generate.py) provides the module CLI. [test_generation.py](test_generation.py)
+   contains offline examples, including a complete Task 04 training-to-decoding test.
+
+### Run one prompt offline
+
+Run from the project root with an existing local causal LM directory, its
+matching tokenizer and a compatible Probe. The CLI defaults to CPU float32,
+plain text and DESCAPE. Use `--chat` for a tokenizer with a user chat template.
+The following commands use the same prompt, chat formatting and length limits.
+
+```bash
+python -B -m reimplementation.generate --method greedy \
+  --model-path /path/to/local-model --device cpu --chat \
+  --prompt "What is the capital of France?" --max-new-tokens 16
+
+python -B -m reimplementation.generate --method beam \
+  --model-path /path/to/local-model --device cpu --chat \
+  --prompt "What is the capital of France?" --max-new-tokens 16 \
+  --beam-width 5 --top-k 12 --length-penalty 0.6
+
+python -B -m reimplementation.generate --method descape \
+  --model-path /path/to/local-model --checkpoint runs/debug/best.pt --device cpu --chat \
+  --prompt "What is the capital of France?" --max-new-tokens 16 \
+  --beam-width 5 --top-k 12 --length-penalty 0.6
+```
+
+Replace both paths with a matching pair. A head trained on the tiny model
+cannot be used with Qwen2.5-7B. To inspect all flags use
+`python -B -m reimplementation.generate --help`. Baselines take no checkpoint.
+The model loader uses `local_files_only=True`. By default the CLI loads the
+LLM in float32 on CPU or float16 on CUDA. The optional `--dtype` accepts
+`float32`, `float16` or `bfloat16`. Use `--device cuda` only on an allocated
+CUDA device with sufficient memory. All model parameters must share one
+device and dtype. Input embeddings, hidden states and logits are converted
+to float32 for feature construction or scoring. The Probe runs in float32 on
+the model's device. Both modules use evaluation mode and gradients are disabled.
+
+Each CLI call prints one JSON object. `method` identifies the decoder.
+`token_ids` contains only generated IDs, including the first accepted EOS.
+`text` decodes the continuation with the terminal ID removed and special
+tokens skipped. `score` is the raw cumulative search score. `normalized_score`
+is the value used to select the winner. `finished` indicates EOS, so a
+length-capped continuation may have `finished=false`. An immediate EOS may
+produce an empty string. Only the baseline raw score equals the sum of the
+original LM log probabilities by construction.
+
+For repeated comparisons the Python API reuses model weights:
+
+```python
+from reimplementation.generation import Decoder
+from reimplementation.inference import load_model
+from reimplementation.scoring import DecoderConfig
+
+model, tokenizer = load_model("/path/to/local-model")
+decoder = Decoder(model, tokenizer, "runs/debug/best.pt")
+config = DecoderConfig(beam_width=2, candidates_per_beam=4)
+for method in ("greedy", "beam", "descape"):
+    result = decoder.generate("What is the capital of France?", method=method,
+                              config=config, min_length=1, max_length=16, chat=True)
+    print(method, result.text, result.token_ids, result.score, result.normalized_score)
+```
+
+### Checkpoint compatibility
+
+Use Task 04's `best.pt` or `last.pt`. The loader reads the inclusive
+zero-based span, hidden size, dropout and strict Probe state dictionary
+with `weights_only=True`. The block at `span.end` supplies the hidden state.
+The loader checks the span against the actual number of blocks, embedding
+width, hidden size, state keys, tensor shapes and finite weights. The model
+must expose `model.model.layers` and a matching input embedding table.
+Dimensions alone cannot verify the identity or revision of the LLM or tokenizer.
+Check which model produced the training data before comparing results.
+
+A second reader accepts the released three-linear-layer concatenation heads.
+It translates the parameter names at load time without changing the file or
+importing the official implementation. The input width must be 2D and the
+recorded Probe block must end the contiguous span. Hidden-only heads and
+arbitrary MLP widths are outside this interface.
+
+### One active prefix, step by step
+
+The equations refer to [Sections 4.1–4.2](https://arxiv.org/pdf/2609.15745#page=5)
+and [Appendices D–E](https://arxiv.org/pdf/2609.15745#page=15). Let T include
+the prompt and generated prefix, D be the hidden width, V the output vocabulary
+size and K the number of eligible candidates retained for this prefix.
+
+| Computation | Tensor shape | Interpretation |
+| --- | --- | --- |
+| Append generated IDs to the prompt | [1,T] | The prefix excludes the token about to be scored |
+| One causal LM forward | [1,T,V] → [1,V] | Last-position logits and natural log-softmax over the full vocabulary |
+| Read the selected block output | [1,T,D] → [1,D] | Last input position before the next block or final model norm |
+| Select by model probability | [1,K] IDs and [1,K] log probabilities | One shared ordering for all subsequent lookups |
+| Look up and concatenate | [1,K,D] + [1,K,D] → [1,K,2D] | The same prefix state paired with each candidate's input embedding |
+| Probe forward | [1,K,2D] → [1,K,256] → [1,K,128] → [1,K] | One signed attribution estimate per candidate |
+| Provider output | Two dictionaries with K matching keys | Token ID → log probability and token ID → predicted signal |
+| Beam search | Up to B × K children per step | Keep at most B unique survivors across all parents |
+
+The forward hook is temporary and removed even if the model raises an
+exception. **Decoding uses predicted signals only.** Equation (2) supplied
+training labels in Task 04. Generation uses no weak view or MLP ablation.
+
+- Eqs. (4), (8) and (9): for candidate v, predict
+  `s = Probe([h_t, e(v)])`. The K candidates of a prefix share one Probe call.
+- Eqs. (5)–(7): subtract `alpha * max(0, s - tau)` from log p and add
+  `gamma` when `tau_fact <= s < tau`. The default thresholds are 0.5 and 3.0.
+  At exactly 3.0 both adjustments are zero. Task 01 adds the increment to
+  the parent's raw cumulative score, then ranks and deduplicates globally.
+- Eq. (10): compare final candidates by
+  `score / (((5 + L) / 6) ** length_penalty)`. L counts generated IDs only,
+  including EOS if present. This follows the repository's constant denominator
+  convention described in Task 01.
+
+### Fair baseline comparisons and limits
+
+| Method | Search | Attribution |
+| --- | --- | --- |
+| greedy | B=1, K=1 | No Probe |
+| beam | Configured B and K, raw log p | No Probe |
+| descape | Same B and K as beam, with Eq. (7) | Trained Probe |
+
+The two beam methods share tokenization, eligibility, tie handling, pruning,
+EOS handling and length normalization. At equal settings, `--alpha 0 --gamma 0`
+still evaluates the Probe in DESCAPE and gives the same scores and IDs as
+standard beam search. For the default B=5 and K=12 the initial prefix has
+up to 12 candidates. Later steps can compare up to 60. B and K are
+independent limits. A small K can leave fewer than B unique extensions.
+
+Use `--min-new-tokens` and `--max-new-tokens` to control generated length
+(defaults 1 and 64). Tokenizer EOS and additional generation-config EOS IDs
+are blocked before top-K when the resulting length would be below the minimum.
+They become eligible at the minimum. Masking does not renormalize log p.
+Unused output rows past the tokenizer vocabulary are excluded from ranking.
+Equal model probabilities favor smaller IDs. Completed sequences retain
+their score and are never forwarded again. Search ends when all surviving
+beams finish or the length cap is reached. Archived completions and remaining
+active sequences compete at final selection.
+
+Compared with the [released decoder](../descape/decoder.py), this version
+recomputes one full prefix at a time, with no KV cache or cross-beam batching.
+It uses a stable vocabulary sort, a full deduplication pool and Task 01's
+EOS policy. It omits the official repetition penalty and heuristic early
+stopping. It accepts one prompt at a time and expects a single-device model.
+Long prefixes can be expensive because the model may materialize [1,T,V]
+logits. The raw DESCAPE score includes bonuses and penalties, so it does not
+represent a sequence log probability or an answer-quality metric.
+
+### Offline CPU verification
+
+```bash
+CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false python -B -m unittest reimplementation.test_generation -v
+CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false python -B -m unittest discover -s reimplementation -t . -v
+```
+
+The tests use random CPU Qwen2 weights, a local tokenizer, synthetic Probe
+weights, and controlled next-token distributions. One test collects tiny
+attribution examples, calls the Task 04 training loop and generates with
+its selected best.pt. Other tests independently inspect the selected block
+and embedding rows, verify signals and signed score changes, count forwards,
+check hook cleanup, test multiple EOS IDs, and construct a case where length
+normalization reverses the winner. The offline CLI test saves and reloads
+a temporary tiny model and checks JSON output.
+
+**Result: 79/79 tests passed on offline CPU**, including 61 regression tests
+and 18 Task 05 integration tests. The zero-weight DESCAPE run matched beam
+search exactly in generated IDs, text, EOS status and both scores. In a
+controlled one-step case, standard beam chose the 0.6-probability token and
+DESCAPE chose the 0.4-probability token after the Probe adjustments. These
+probabilities were set by the test to check the arithmetic.
+
+The three small Probe files already in `checkpoints/` also passed a separate
+CPU check of metadata conversion and strict parameter loading. The check used
+only the heads. It provides no evidence about fitted prediction quality or
+pretrained model outputs. CUDA, CHTC execution, real-model memory use, benchmark
+scores and decoding latency remain unverified. The next experiment can be a
+short single-prompt smoke test on an allocated GPU with matching staged
+weights. Start with a small width and length cap, then check EOS, finite
+scores and agreement with the zero-weight baseline before scaling up.
+
+## Task 06.2 — Scalable attribution collection and storage
+
+### Pilot evidence and initial audit
+
+The previous user-reported CHTC pilot used 10 Dolly prompts, a 16-step cap and
+three epochs on Qwen2.5-7B-Instruct. These are historical measurements.
+
+| Epoch | Training Loss | Validation Loss | Spearman Correlation |
+|---|---:|---:|---:|
+| 1 | 2.7762 | 5.0773 | -0.1872 |
+| 2 | 1.8777 | 5.4495 | -0.1612 |
+| 3 | 2.1032 | 5.0858 | -0.1578 |
+
+The highest observed validation rank correlation was in epoch 3 and remains
+negative. Epoch 1 had the lowest validation loss. Answering the same question
+correctly with all three decoders does not establish Probe accuracy. The
+original pilot files and weights are independent of these runs.
+
+I checked the [paper, Sections 3 and 4](https://arxiv.org/pdf/2609.15745#page=4),
+[Appendices C–E](https://arxiv.org/pdf/2609.15745#page=15) and
+[Appendices F–G](https://arxiv.org/pdf/2609.15745#page=16) against the local
+[collector](../collect_labels.py) and [trainer](../train_probe.py).
+
+- Eq. (2) uses **strong minus weak** natural log probabilities for the same
+  candidate under the same prefix. A positive value means removing the selected
+  MLP contributions lowered its probability. The eligible candidate ranking
+  comes from the strong view. The official code ranks logits. Task 02 ranks
+  float32 log probabilities, which may give different ties.
+- Eqs. (4) and (8) pair the original last-position block output with the
+  candidate's frozen **input** embedding. The forward hook captures the
+  whole output of zero-based block 18 before the next block. Collection zeros
+  MLPs in blocks 12 through 18 inclusive in the weak view. The published Qwen
+  span is a fixed assumption here. The local pilot has not reselected it on
+  TriviaQA. The two views recompute the same greedy prefix without KV caches.
+- Eq. (3) weights per-candidate Huber errors by the mini-batch softmax of
+  2 × max(0, measured attribution). Negative targets keep their sign in the
+  loss. Check the largest normalized weight and effective batch size
+  1 / sum(p_i²) because a single extreme positive target can dominate a batch.
+  A lower weighted training loss need not improve unweighted Huber or ranks.
+- The Task 04 trainer still uses AdamW, gradient norm clipping at 1, ordinary
+  validation Huber, and tie-aware Spearman across **all** validation pairs
+  in eval mode. It selects the highest defined rho, including negative values,
+  retaining the earliest tie. When all ranks are constant, rho is null and
+  lower validation Huber is the fallback. Each epoch is retained. The official
+  trainer averages batch means equally and splits individual candidate pairs.
+  The independent trainer weights means by batch size and keeps groups intact.
+- These checks did not identify a sign or indexing bug. Numerical agreement
+  with the original implementation of Tasks 02–04 cannot establish real-model
+  label quality. Check the Qwen chat template, actual frozen weights and span,
+  long-input behavior, precision, sample mix, rank and label tails before
+  attributing a negative rho to data volume. The official collector uses two
+  KV caches and logs entropy flags. This implementation recomputes prefixes
+  and reports **all-pair** and separate top-1 diagnostics. Top-1 here is
+  distinct from the paper's entropy-triggered subset.
+
+### Lossless compact records
+
+Read [compact.py](compact.py), [diagnostics.py](diagnostics.py),
+[worker.py](../chtc/worker.py), [train_probe.py](train_probe.py) and the
+[CHTC instructions](../chtc/README.md) in that order. Task 04 caches still
+work through the original CandidateDataset path. A flat legacy cache without
+source IDs or revision metadata cannot safely join a compact experiment.
+No pilot artifacts are converted automatically.
+
+For S decoding steps, K candidates, hidden width D and input table size V:
+
+| File | Shape and type | Contents |
+| --- | --- | --- |
+| embeddings.bin | [V,D] float32 | One table per revision, exported once from the loaded input embeddings |
+| hidden.bin | [S,D] float32 | Original last-position block output once per step |
+| token_ids.bin | [S,K] int64 | Strong top-K vocabulary IDs |
+| targets.bin | [S,K] float32 | Signed measured labels aligned with those IDs |
+| indices.bin | [S,3] int64 | Global prompt ID, source group ID and zero-based generation step |
+| manifest.json | per shard | Plan ID, ordered prompt hashes, candidate counts, EOS status, file and alignment hashes |
+
+For row i within a shard, (t,j) = divmod(i,K). The reader returns
+`x_i = cat(hidden[t], embeddings[token_ids[t,j]])` and `y_i = targets[t,j]`.
+This exactly recovers [h_t ; e(v)] with the same 2D columns. The frozen table
+uses the original post-load embedding weight cast to float32, even when the
+model loaded in float16. Each prefix state is already float32 in the Task 04
+features. There is no additional rounding, quantization, or model reload in
+training. Memory mapping keeps arrays on CPU and reconstructs features on demand.
+The new optional dataset argument to train() lets both formats share the
+same optimizer, shuffling, loss, validation and checkpoint logic.
+
+Preparation filters the local Dolly QA records with Task 04 rules and samples
+once with Python seed 42. It records the ordered questions, their hashes and
+global IDs before partitioning. Case and whitespace normalized equal
+instructions or shared nonempty contexts merge transitively. Each shard
+receives a disjoint slice. Splitting is global after assembly, using the Task
+04 seeded group shuffle. The validation ratio is by group, so prompt and
+pair ratios may vary. Groups can cross shard boundaries but never cross
+the two splits. Semantic paraphrases without matching text remain possible.
+Avoid comparing separately selected validation groups as if they were a paired
+held-out test.
+
+The manifest binds a shard to the frozen run, model tree and data SHA-256,
+actual embedding SHA-256, tokenizer files, software versions and settings.
+These local fingerprints identify the bytes when a Hub commit is unavailable.
+They cannot prove a particular upstream commit or verify the archive's origin.
+The worker fingerprints the original prompt's **ordered concatenated features,
+IDs and labels** before discarding the full vectors. Validation checks every
+reconstructed prompt against that fingerprint, then checks sizes, IDs, step
+order, finite values, group identities, prompt coverage and file hashes. A
+separate training job rechecks the hashes and split against the validation
+receipt. Incomplete or stale inputs fail closed. This protects transfer and
+alignment, not malicious replacement of both data and trusted manifests.
+
+### Experiments and disk limits
+
+| Profile | Prompts | Cap | Shards | Maximum steps | Maximum candidate pairs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Intermediate](../chtc/intermediate.json) | 100 | 64 | 4 × 25 prompts | 6,400 | 64,000 |
+| [Full, review gated](../chtc/full.json) | 3,000 | 128 | 60 × 50 prompts | 384,000 | 3,840,000 |
+
+Both profiles use Qwen2.5-7B-Instruct, Dolly-15k, greedy strong prefixes,
+minimum 5 steps, K=10, span 12–18, seed 42, AdamW, learning rate 3e-4,
+512 candidate pairs per batch, dropout 0.1, delta 1, beta 2, 30 epochs and
+a validation fraction of 0.2. A single factual prompt with a 16-token cap
+is a generation smoke test, not a benchmark.
+
+Use decimal GB, D=3584 and V=152064. The old payload is S × K × (8D + 12)
+bytes. The new shard payload is S × (4D + 24 + 12K) bytes, with an additional
+4VD bytes for one shared input table. The optimizer and training logs are
+separate. The disk calculations assume every prompt reaches the cap.
+
+| Worst-case payload (GB) | 100 prompts | 3,000 prompts |
+| --- | ---: | ---: |
+| Legacy cache | 1.835776 | 110.146560 |
+| Compact shards only | 0.092672 | 5.560320 |
+| Frozen table | 2.179990 | 2.179990 shared |
+| Including a cold table | 2.272662 | 7.740310 |
+| Largest single shard | 0.023168 | 0.092672 |
+| Home allowance per run including 1 GB reserve | 1.093 | 6.560 |
+| Staging including the existing 15.26 GB input tar | 17.440 | 17.440 |
+| Prepare scratch allowance | 45.440 | 45.440 |
+| Collection scratch allowance per job | 43.306 | 43.445 |
+| Validation or training scratch allowance per job | 10.365 | 21.301 |
+| Generation scratch allowance per job | 44.260 | 44.260 |
+
+At maximum length the full run saves **92.97%**, about 102.41 GB, including
+the shared table. The first intermediate cache costs **0.437 GB more** than
+legacy if it pays for the whole table. Once the table exists the incremental
+shard payload is about 94.95% smaller than legacy. Shorter answers increase
+the table's relative cost. Home holds run-specific shards and small outputs.
+Staging holds the existing input archive and the table shared between scales.
+Do not add the staging archive again for each shard or keep extra permanent
+copies of the table. These figures exclude existing unrelated files.
+
+Scratch budgets include a 20 GB upper bound for expanded inputs, an 8 GB
+working allowance and both tar and extracted copies when relevant.
+Check tar size, actual quotas, image accounting and scratch headroom before
+every run. The AP preflight and job-side expansion check are planning guards,
+not measurements of site quotas. Filesystem allocation, container dependencies
+and log growth can vary. See [chtc/storage.py](../chtc/storage.py).
+
+### Review before increasing scale
+
+The validation report includes candidate counts, unique groups, split counts,
+generation lengths, cap and EOS counts, label percentiles, zeros, signs, values
+over 3, top-1 labels, and first-epoch weight concentration. The baseline
+estimates one mean training label per candidate rank and evaluates those means
+on the held-out ranks. Read every epoch, the selected checkpoint's reloaded
+rho, its top-1 rho, and the warnings alongside this baseline. Undefined rho
+must be reported separately from a negative rho. The saved validation receipt
+and logs bind observations to the exact collection.
+
+Compare epoch 3 with the pilot first, then inspect epoch 30 and the validation
+winner separately. Document the changed length cap, independent groups,
+pair counts, number of updates and possible hardware differences. A positive
+peak alone can reflect validation selection. A single seed and correlated
+candidates cannot establish significance or attribute the change to sample
+size alone. If ranks stay poor, check group size concentration, ties, extreme
+weights, label variance, rank effects, prompt truncation and prefix alignment
+before increasing scale. A correct answer to one question cannot validate a Probe.
+
+The CPU suite compares each reconstructed row and target to Task 04 at zero
+tolerance, including a half-precision round trip. It tests out-of-order shards,
+transitive grouping, missing and corrupt data, mismatched revisions, label
+permutations, and the archive → validation → CPU training → best checkpoint →
+three-decoder path with random tiny Qwen weights. See [test_compact.py](test_compact.py)
+and [test_workflow.py](test_workflow.py). All new experimental results remain
+pending. No new pretrained-model, scheduler, or GPU results are inferred.
+
+The local offline suite passed all 96 CPU tests (79 existing and 17 new).
+Run it from the repository root with the project environment active.
+
+```bash
+CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false python -B -m unittest discover -s reimplementation -t . -v
+```
+
+The selected checkpoint report also lists Spearman for each validation group.
+A group with constant predictions or targets has an undefined correlation.
+See the [CHTC operator guide](../chtc/README.md) for upload, per-stage submit
+commands, recovery, table reuse and the manual review before the full profile.

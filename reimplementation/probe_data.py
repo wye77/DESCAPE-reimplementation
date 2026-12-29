@@ -19,8 +19,8 @@ class ProbeBatch:
 
 
 @torch.no_grad()
-def collect_step(model, input_ids, attention_mask, span, k=10):
-    """Appendix C: measure the top-K candidates before appending the next token."""
+def forward_with_hidden(model, input_ids, attention_mask, span):
+    """Run one original forward and capture the selected block's last position."""
     layers = model.model.layers
     span.indices(len(layers))
     last_block = layers[span.end]
@@ -40,6 +40,13 @@ def collect_step(model, input_ids, attention_mask, span, k=10):
         handle.remove()
     if hidden is None:
         raise RuntimeError("The selected Transformer block did not produce a hidden state")
+    return strong, hidden
+
+
+@torch.no_grad()
+def collect_step(model, input_ids, attention_mask, span, k=10):
+    """Appendix C: measure the top-K candidates before appending the next token."""
+    strong, hidden = forward_with_hidden(model, input_ids, attention_mask, span)
     # 执行消融模型的 Forward Pass
     with ablate_mlp(model, span):
         weak = next_token(model, input_ids, attention_mask)
