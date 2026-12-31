@@ -11,6 +11,7 @@ import torch
 from torch.utils.data import Dataset
 
 from .ablation import LayerSpan
+from .cached_collection import collect_cached_prompt
 from .probe_dataset import collect_prompt, format_prompt, map_array, source_groups
 
 
@@ -48,7 +49,7 @@ def embedding_identity(model, destination=None):
     weights = model.get_input_embeddings().weight.detach()
     checksum = hashlib.sha256()
     for start in range(0, len(weights), 2048):
-        chunk = weights[start:start + 2048].float().cpu().contiguous()
+        chunk = weights[start : start + 2048].float().cpu().contiguous()
         if not torch.isfinite(chunk).all():
             raise ValueError("Nonfinite input embedding")
         data = chunk.numpy().tobytes()
@@ -75,10 +76,14 @@ def build_plan(settings, questions, model_revision, dataset_revision, table_hash
     for index, question in enumerate(questions):
         prompts.append({"id": index, "group": groups[index], "question_hash": digest(question)})
     return {
-        "format": "descape-compact-v1", "byte_order": sys.byteorder,
-        "model_revision": model_revision, "dataset_revision": dataset_revision,
-        "embedding_sha256": table_hash, "embedding_shape": list(shape),
-        "settings": settings, "prompts": prompts,
+        "format": "descape-compact-v1",
+        "byte_order": sys.byteorder,
+        "model_revision": model_revision,
+        "dataset_revision": dataset_revision,
+        "embedding_sha256": table_hash,
+        "embedding_shape": list(shape),
+        "settings": settings,
+        "prompts": prompts,
     }
 
 
@@ -91,7 +96,7 @@ def shard_prompts(plan, index):
     if not 0 <= index < shard_count(plan):
         raise ValueError("Unknown shard number")
     size = plan["settings"]["shard_size"]
-    return plan["prompts"][index * size:(index + 1) * size]
+    return plan["prompts"][index * size : (index + 1) * size]
 
 
 def file_layout(step_count, width, k):
@@ -117,6 +122,9 @@ def write_shard(folder, plan, index, model, tokenizer, questions):
     """Stream one prompt at a time. Publish the manifest after all arrays close."""
     settings = plan["settings"]
     expected = shard_prompts(plan, index)
+    collect = collect_prompt
+    if settings.get("dual_cache"):
+        collect = collect_cached_prompt
     if model.config.hidden_size != plan["embedding_shape"][1]:
         raise ValueError("Model width and plan differ")
     if list(model.get_input_embeddings().weight.shape) != plan["embedding_shape"]:
@@ -143,14 +151,15 @@ def write_shard(folder, plan, index, model, tokenizer, questions):
             if digest(question) != item["question_hash"]:
                 raise ValueError("Sample order differs from the global plan")
             prompt = format_prompt(tokenizer, *question)
-            features, ids, labels = collect_prompt(model, tokenizer, prompt, span, settings)
+            features, ids, labels = collect(model, tokenizer, prompt, span, settings)
             steps = len(labels) // k
             if not 1 <= steps <= settings["max_steps"] or len(labels) != steps * k:
                 raise ValueError("Incomplete candidate group")
             # Task 04 already casts h and e to float32, including for float16 LMs.
             grouped = features.view(steps, k, 2 * width)
             hidden = grouped[:, 0, :width].contiguous()  # [S,D]
-            if not torch.equal(grouped[:, :, :width], hidden[:, None, :].expand(-1, k, -1)):
+            shared_hidden = hidden.unsqueeze(1).expand(-1, k, -1)
+            if not torch.equal(grouped[:, :, :width], shared_hidden):
                 raise ValueError("Candidates at one step must share their prefix state")
             if not torch.isfinite(features).all() or not torch.isfinite(labels).all():
                 raise ValueError("Nonfinite features or labels")
@@ -167,7 +176,9 @@ def write_shard(folder, plan, index, model, tokenizer, questions):
             record["alignment"] = alignment_hash(features, ids, labels)
             record["last_top1"] = ids[-k].item()
             record["eos"] = record["last_top1"] == tokenizer.eos_token_id
-            if steps < settings["max_steps"] and (steps < settings["min_steps"] or not record["eos"]):
+            if steps < settings["max_steps"] and (
+                steps < settings["min_steps"] or not record["eos"]
+            ):
                 raise ValueError("Early termination without an eligible EOS")
             records.append(record)
             total_steps += steps
@@ -176,8 +187,13 @@ def write_shard(folder, plan, index, model, tokenizer, questions):
     files_hash = {}
     for name in layout:
         files_hash[name] = file_hash(folder / name)
-    manifest = {"plan": digest(plan), "index": index, "prompts": records,
-                "steps": total_steps, "hashes": files_hash}
+    manifest = {
+        "plan": digest(plan),
+        "index": index,
+        "prompts": records,
+        "steps": total_steps,
+        "hashes": files_hash,
+    }
     write_json(folder / "manifest.json", manifest)
     return manifest
 
@@ -229,7 +245,9 @@ class CompactDataset(Dataset):
         if file_hash(table) != plan["embedding_sha256"]:
             raise ValueError("Incorrect shared embedding table")
         entries = vocabulary * self.hidden_size
-        self.embeddings = map_array(table, entries, torch.float32).view(vocabulary, self.hidden_size)
+        self.embeddings = map_array(table, entries, torch.float32).view(
+            vocabulary, self.hidden_size
+        )
 
         self.prompts = []
         self.shards = []
@@ -258,10 +276,16 @@ class CompactDataset(Dataset):
             if prompt["id"] != index:
                 raise ValueError("Repeated or missing global prompt ID")
         self.metadata = {
-            "hidden_size": self.hidden_size, "rows": rows, "span": settings["span"],
-            "settings": dict(settings, plan_id=digest(plan), model_revision=plan["model_revision"],
-                             dataset_revision=plan["dataset_revision"],
-                             embedding_sha256=plan["embedding_sha256"]),
+            "hidden_size": self.hidden_size,
+            "rows": rows,
+            "span": settings["span"],
+            "settings": dict(
+                settings,
+                plan_id=digest(plan),
+                model_revision=plan["model_revision"],
+                dataset_revision=plan["dataset_revision"],
+                embedding_sha256=plan["embedding_sha256"],
+            ),
         }
         self.identity = digest([digest(plan), self.fingerprints])
 
@@ -306,7 +330,9 @@ def verify_alignment(dataset):
             if k > 1 and (ids.sort(dim=1).values.diff(dim=1) == 0).any():
                 raise ValueError("Repeated candidate ID within a decoding step")
             indices = arrays["indices.bin"][start:end]
-            if not (indices[:, 0] == prompt["id"]).all() or not (indices[:, 1] == prompt["group"]).all():
+            correct_prompt = (indices[:, 0] == prompt["id"]).all()
+            correct_group = (indices[:, 1] == prompt["group"]).all()
+            if not correct_prompt or not correct_group:
                 raise ValueError("Incorrect step provenance")
             if not torch.equal(indices[:, 2], torch.arange(end - start)):
                 raise ValueError("Invalid generation step ordering")
@@ -318,4 +344,3 @@ def verify_alignment(dataset):
                 raise ValueError("Feature or label alignment mismatch")
             prompt_index += 1
             start = end
-

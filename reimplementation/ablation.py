@@ -13,6 +13,7 @@ from .inference import NextToken, next_token
 # - Stride = 4
 # - Starting layer = 8
 
+
 @dataclass(frozen=True)
 class LayerSpan:
     """Zero-based Transformer block indices, inclusive at both ends."""
@@ -93,8 +94,12 @@ def compare(model, input_ids, attention_mask, span):
 
 def answer_score(model, prompt_ids, answer_ids, span):
     """Eq. (1): average log-probability drops over one unpadded gold answer."""
-    if (prompt_ids.ndim != 1 or answer_ids.ndim != 1
-            or not prompt_ids.numel() or not answer_ids.numel()):
+    if (
+        prompt_ids.ndim != 1
+        or answer_ids.ndim != 1
+        or not prompt_ids.numel()
+        or not answer_ids.numel()
+    ):
         raise ValueError("Expected nonempty 1-D prompt and answer token IDs")
     sequence = torch.cat((prompt_ids, answer_ids))
     scores = []

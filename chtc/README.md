@@ -11,10 +11,10 @@ unavailable. Stop and choose a fresh path. The transfer excludes the model,
 datasets, pilot, logs, .git, and published heads.
 
 ```bash
-cd /Users/wu/DESCAPE
+cd ${HOME}/DESCAPE
 set -eo pipefail
-AP=ywu887@ap2001.chtc.wisc.edu
-DEST=/home/ywu887/DESCAPE_task05/task062_run01
+AP=USERNAME@HOST
+DEST=/home/USERNAME/DESCAPE_task05/task062_run01
 ssh "$AP" "mkdir -m 700 '$DEST'"
 COPYFILE_DISABLE=1 tar --exclude='__pycache__' --exclude='chtc/runs' --exclude='.DS_Store' \
   -cf - chtc reimplementation | ssh "$AP" "cd '$DEST' && tar -xf -"
@@ -24,12 +24,12 @@ ssh "$AP"
 ## Preflight on the AP
 
 ```bash
-cd /home/ywu887/DESCAPE_task05/task062_run01
+cd /home/USERNAME/DESCAPE_task05/task062_run01
 umask 077
 chmod +x chtc/run.sh
-ls -lh /staging/y/ywu887/descape_inputs.tar
+ls -lh /staging/INITIAL/USERNAME/descape_inputs.tar
 quota -s
-du -sh "$HOME" /staging/y/ywu887
+du -sh "$HOME" /staging/INITIAL/USERNAME
 python3 -B -m chtc.storage chtc/intermediate.json
 python3 -B -m chtc.storage chtc/full.json
 ```
@@ -74,7 +74,7 @@ Keep it private. After the job exits verify both files.
 
 ```bash
 test -s chtc/runs/mid01/plan.json
-ls -lh /staging/y/ywu887/"$(cat chtc/runs/mid01/table.ref)"
+ls -lh /staging/INITIAL/USERNAME/"$(cat chtc/runs/mid01/table.ref)"
 python3 -B -m chtc.plan mid01 collect
 ```
 
@@ -115,7 +115,7 @@ beam and DESCAPE on the same question with the selected Probe. After it exits:
 ```bash
 python3 -B -m chtc.review mid01
 du -sh chtc/runs/mid01
-ls -lh /staging/y/ywu887/"$(cat chtc/runs/mid01/table.ref)"
+ls -lh /staging/INITIAL/USERNAME/"$(cat chtc/runs/mid01/table.ref)"
 ```
 
 ## Artifacts and recovery

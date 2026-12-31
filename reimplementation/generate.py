@@ -13,7 +13,9 @@ from .scoring import DecoderConfig
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Generate a single response offline")
-    parser.add_argument("--model-path", required=True, help="Local causal LM directory or cached ID")
+    parser.add_argument(
+        "--model-path", required=True, help="Local causal LM directory or cached ID"
+    )
     parser.add_argument("--checkpoint", help="Probe best.pt, required for descape")
     parser.add_argument("--prompt", required=True)
     parser.add_argument("--chat", action="store_true", help="Apply the model's user chat template")
@@ -60,8 +62,12 @@ def main(argv=None):
     model, tokenizer = load_model(args.model_path, device=args.device, dtype=dtype)
     decoder = Decoder(model, tokenizer, args.checkpoint)
     result = decoder.generate(
-        args.prompt, method=args.method, config=config, chat=args.chat,
-        min_length=args.min_new_tokens, max_length=args.max_new_tokens,
+        args.prompt,
+        method=args.method,
+        config=config,
+        chat=args.chat,
+        min_length=args.min_new_tokens,
+        max_length=args.max_new_tokens,
     )
     print(json.dumps(asdict(result), ensure_ascii=False, allow_nan=False))
     return result

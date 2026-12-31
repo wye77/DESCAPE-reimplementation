@@ -9,8 +9,16 @@ import torch
 
 from .ablation import LayerSpan
 from .compact import (
-    CompactDataset, build_plan, embedding_identity, file_hash, read_json,
-    shard_count, shard_prompts, verify_alignment, write_json, write_shard,
+    CompactDataset,
+    build_plan,
+    embedding_identity,
+    file_hash,
+    read_json,
+    shard_count,
+    shard_prompts,
+    verify_alignment,
+    write_json,
+    write_shard,
 )
 from .diagnostics import approved_dataset, selected_diagnostics, validate_dataset
 from .generation import Decoder
@@ -27,11 +35,25 @@ class CompactTests(unittest.TestCase):
         self.root = Path(temporary.name)
         self.model = tiny_model()
         self.tokenizer = local_tokenizer()
-        self.questions = [("a", "", 3), ("b", "same", 2), ("c", "", 10),
-                          (" A ", "link", 4), ("d", "SAME", 2)]
-        self.settings = {"top_k": 3, "min_steps": 2, "max_steps": 2, "seed": 42,
-                         "shard_size": 2, "num_samples": 5, "span": [0, 1],
-                         "dtype": "torch.float32", "batch_size": 4, "val_ratio": 0.2}
+        self.questions = [
+            ("a", "", 3),
+            ("b", "same", 2),
+            ("c", "", 10),
+            (" A ", "link", 4),
+            ("d", "SAME", 2),
+        ]
+        self.settings = {
+            "top_k": 3,
+            "min_steps": 2,
+            "max_steps": 2,
+            "seed": 42,
+            "shard_size": 2,
+            "num_samples": 5,
+            "span": [0, 1],
+            "dtype": "torch.float32",
+            "batch_size": 4,
+            "val_ratio": 0.2,
+        }
         self.table = self.root / "embeddings.bin"
         self.plan = self.make_plan()
         write_json(self.root / "plan.json", self.plan)
@@ -40,8 +62,9 @@ class CompactTests(unittest.TestCase):
         with self.table.open("wb") as stream:
             table_hash = embedding_identity(self.model, stream)
         embeddings = self.model.get_input_embeddings().weight
-        return build_plan(self.settings, self.questions, "model-rev", "data-rev",
-                          table_hash, embeddings.shape)
+        return build_plan(
+            self.settings, self.questions, "model-rev", "data-rev", table_hash, embeddings.shape
+        )
 
     def collect(self, indices=(2, 0, 1)):
         for index in indices:
@@ -53,7 +76,9 @@ class CompactTests(unittest.TestCase):
         dataset = CompactDataset(self.root)
         verify_alignment(dataset)
         old = self.root / "legacy"
-        collect_dataset(self.model, self.tokenizer, self.questions, LayerSpan(0, 1), old, self.settings)
+        collect_dataset(
+            self.model, self.tokenizer, self.questions, LayerSpan(0, 1), old, self.settings
+        )
         legacy = CandidateDataset(old)
         self.assertEqual(len(dataset), 30)
         for index in range(len(dataset)):
@@ -77,7 +102,9 @@ class CompactTests(unittest.TestCase):
         dataset = CompactDataset(self.root)
         verify_alignment(dataset)
         old = self.root / "half-reference"
-        collect_dataset(self.model, self.tokenizer, self.questions, LayerSpan(0, 1), old, self.settings)
+        collect_dataset(
+            self.model, self.tokenizer, self.questions, LayerSpan(0, 1), old, self.settings
+        )
         legacy = CandidateDataset(old)
         for index in range(len(dataset)):
             features, target = dataset[index]
@@ -163,8 +190,12 @@ class CompactTests(unittest.TestCase):
         self.collect()
         dataset = CompactDataset(self.root)
         arrays = dataset.shards[0]
-        for name, bad in (("token_ids.bin", -1), ("indices.bin", 9),
-                          ("hidden.bin", float("inf")), ("targets.bin", float("nan"))):
+        for name, bad in (
+            ("token_ids.bin", -1),
+            ("indices.bin", 9),
+            ("hidden.bin", float("inf")),
+            ("targets.bin", float("nan")),
+        ):
             with self.subTest(name=name):
                 previous = arrays[name][0, 0].item()
                 arrays[name][0, 0] = bad
@@ -197,8 +228,20 @@ class CompactTests(unittest.TestCase):
         report = validate_dataset(self.root)
         dataset = approved_dataset(self.root, report)
         run = self.root / "run"
-        args = parse_args(["--dataset-path", str(self.root), "--checkpoint-dir", str(run),
-                           "--epochs", "2", "--batch-size", "4", "--device", "cpu"])
+        args = parse_args(
+            [
+                "--dataset-path",
+                str(self.root),
+                "--checkpoint-dir",
+                str(run),
+                "--epochs",
+                "2",
+                "--batch-size",
+                "4",
+                "--device",
+                "cpu",
+            ]
+        )
         best = train(args, dataset=dataset)
         head, metadata = load_checkpoint(run / "best.pt")
         self.assertEqual(metadata["metrics"], best)

@@ -108,7 +108,8 @@ def collect_prompt(model, tokenizer, prompt, span, settings):
         next_id = token_ids[-1][0].item()
         if next_id == tokenizer.eos_token_id and step >= settings["min_steps"]:
             break
-        input_ids = torch.cat((input_ids, torch.tensor([[next_id]])), dim=1)
+        next_token = torch.tensor([[next_id]])
+        input_ids = torch.cat((input_ids, next_token), dim=1)
         attention_mask = torch.ones_like(input_ids)
 
     # Flatten step and candidate axes in identical order for all three arrays.
@@ -132,9 +133,9 @@ def collect_dataset(model, tokenizer, questions, span, output_dir, settings):
         raise FileExistsError("Choose an empty collection directory")
     prompts = []
     row_count = 0
-    with (folder / "features.bin").open("wb") as feature_file, \
-         (folder / "token_ids.bin").open("wb") as token_file, \
-         (folder / "targets.bin").open("wb") as target_file:
+    with (folder / "features.bin").open("wb") as feature_file, (folder / "token_ids.bin").open(
+        "wb"
+    ) as token_file, (folder / "targets.bin").open("wb") as target_file:
         for index, question in enumerate(questions):
             prompt = format_prompt(tokenizer, *question)
             features, token_ids, targets = collect_prompt(model, tokenizer, prompt, span, settings)

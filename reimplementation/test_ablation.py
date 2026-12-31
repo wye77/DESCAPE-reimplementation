@@ -12,8 +12,13 @@ from tokenizers.pre_tokenizers import Whitespace
 from transformers import PreTrainedTokenizerFast, Qwen2Config, Qwen2ForCausalLM
 
 from .ablation import (
-    LayerSpan, ablate_mlp, answer_score, candidate_spans, compare,
-    real_attribution, select_span,
+    LayerSpan,
+    ablate_mlp,
+    answer_score,
+    candidate_spans,
+    compare,
+    real_attribution,
+    select_span,
 )
 from .inference import load_model, next_token, tokenize
 
@@ -22,8 +27,13 @@ def tiny_model(depth=3):
     """Construct a real Transformer architecture with random CPU weights."""
     torch.manual_seed(42)
     config = Qwen2Config(
-        vocab_size=32, hidden_size=16, intermediate_size=32, num_hidden_layers=depth,
-        num_attention_heads=2, num_key_value_heads=1, max_position_embeddings=64,
+        vocab_size=32,
+        hidden_size=16,
+        intermediate_size=32,
+        num_hidden_layers=depth,
+        num_attention_heads=2,
+        num_key_value_heads=1,
+        max_position_embeddings=64,
     )
     model = Qwen2ForCausalLM(config).cpu()
     return model.eval()
@@ -31,12 +41,14 @@ def tiny_model(depth=3):
 
 class InferenceTests(unittest.TestCase):
     def test_local_checkpoint_and_tokenization(self):
-        backend = Tokenizer(WordLevel({"<unk>": 0, "<eos>": 1, "a": 2, "b": 3},
-                                      unk_token="<unk>"))
+        backend = Tokenizer(WordLevel({"<unk>": 0, "<eos>": 1, "a": 2, "b": 3}, unk_token="<unk>"))
         backend.pre_tokenizer = Whitespace()
-        tokenizer = PreTrainedTokenizerFast(tokenizer_object=backend,
-                                            unk_token="<unk>", eos_token="<eos>")
-        tokenizer.chat_template = "{{ messages[0]['content'] }}{% if add_generation_prompt %} b{% endif %}"
+        tokenizer = PreTrainedTokenizerFast(
+            tokenizer_object=backend, unk_token="<unk>", eos_token="<eos>"
+        )
+        tokenizer.chat_template = (
+            "{{ messages[0]['content'] }}{% if add_generation_prompt %} b{% endif %}"
+        )
         with tempfile.TemporaryDirectory() as folder:
             tiny_model().save_pretrained(folder)
             tokenizer.save_pretrained(folder)
@@ -155,7 +167,9 @@ class AttributionTests(unittest.TestCase):
             ranked_ids = pair.strong.logits[row].argsort(descending=True)
             self.assertEqual(tokens[row].tolist(), ranked_ids[:3].tolist())
             for column, token in enumerate(tokens[row]):
-                self.assertAlmostEqual(delta[row, column].item(), pair.delta_real[row, token].item())
+                self.assertAlmostEqual(
+                    delta[row, column].item(), pair.delta_real[row, token].item()
+                )
 
     def test_teacher_forcing_matches_full_sequence(self):
         model = tiny_model()
@@ -173,8 +187,13 @@ class AttributionTests(unittest.TestCase):
         self.assertAlmostEqual(actual, expected.item(), places=5)
 
     def test_windows_and_depth_policy(self):
-        expected = [LayerSpan(8, 14), LayerSpan(12, 18), LayerSpan(16, 22),
-                    LayerSpan(20, 26), LayerSpan(24, 30)]
+        expected = [
+            LayerSpan(8, 14),
+            LayerSpan(12, 18),
+            LayerSpan(16, 22),
+            LayerSpan(20, 26),
+            LayerSpan(24, 30),
+        ]
         self.assertEqual(candidate_spans(32), expected)
         self.assertEqual(candidate_spans(28), candidate_spans(32)[:-1])
         self.assertEqual(candidate_spans(14), [])
@@ -192,7 +211,7 @@ class AttributionTests(unittest.TestCase):
 
     def test_best_window_by_mean_over_samples(self):
         model = tiny_model(depth=19)
-        with patch("reimplementation.ablation.answer_score", side_effect=[2., 1., -2., 0.5]):
+        with patch("reimplementation.ablation.answer_score", side_effect=[2.0, 1.0, -2.0, 0.5]):
             best, means = select_span(model, [(torch.tensor([1]), torch.tensor([2]))] * 2)
-        self.assertEqual(means, {LayerSpan(8, 14): 0., LayerSpan(12, 18): 0.75})
+        self.assertEqual(means, {LayerSpan(8, 14): 0.0, LayerSpan(12, 18): 0.75})
         self.assertEqual(best, LayerSpan(12, 18))

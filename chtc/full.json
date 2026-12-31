@@ -2,6 +2,8 @@
   "model": "Qwen/Qwen2.5-7B-Instruct",
   "dataset": "databricks/databricks-dolly-15k",
   "num_samples": 3000,
+  "dual_cache": true,
+  "checkpoint_interval": 10,
   "shard_size": 50,
   "min_steps": 5,
   "max_steps": 128,

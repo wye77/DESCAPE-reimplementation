@@ -14,8 +14,8 @@ class ProbeBatch:
     """Column j in each row refers to the same candidate in all three tensors."""
 
     token_ids: torch.Tensor  # [B,K]
-    features: torch.Tensor   # [B,K,2D]
-    targets: torch.Tensor    # [B,K]
+    features: torch.Tensor  # [B,K,2D]
+    targets: torch.Tensor  # [B,K]
 
 
 @torch.no_grad()
@@ -25,6 +25,7 @@ def forward_with_hidden(model, input_ids, attention_mask, span):
     span.indices(len(layers))
     last_block = layers[span.end]
     hidden = None
+
     # 定义 Forward Hook
     def capture_hidden(module, inputs, output):
         # The block output precedes the next block (or the final model norm).
@@ -32,6 +33,7 @@ def forward_with_hidden(model, input_ids, attention_mask, span):
         if isinstance(output, tuple):
             output = output[0]
         hidden = output[:, -1, :].detach().clone()  # [B,T,D] -> [B,D]
+
     # 执行原始模型的 Forward Pass
     handle = last_block.register_forward_hook(capture_hidden)
     try:

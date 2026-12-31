@@ -50,13 +50,17 @@ class WorkflowTests(unittest.TestCase):
         self.addCleanup(os.chdir, original)
         os.chdir(self.staging)
         with patch("sys.argv", ["storage", str(config), "--check-tar"]):
-            write_json(config, {"archive_bytes": self.archive.stat().st_size, "expanded_limit_bytes": 5})
+            write_json(
+                config, {"archive_bytes": self.archive.stat().st_size, "expanded_limit_bytes": 5}
+            )
             with self.assertRaises(ValueError):
                 storage_main()
             write_json(config, {"archive_bytes": 3, "expanded_limit_bytes": 20})
             with self.assertRaises(ValueError):
                 storage_main()
-            write_json(config, {"archive_bytes": self.archive.stat().st_size, "expanded_limit_bytes": 6})
+            write_json(
+                config, {"archive_bytes": self.archive.stat().st_size, "expanded_limit_bytes": 6}
+            )
             with redirect_stdout(io.StringIO()):
                 storage_main()
 
@@ -141,9 +145,19 @@ class WorkflowTests(unittest.TestCase):
         tokenizer.chat_template = "{{ messages[0]['content'] }} a"
         questions = [("a", "", 1), ("b", "", 1), ("c", "", 1), ("d", "", 1)]
         config = read_json("chtc/intermediate.json")
-        config.update(num_samples=4, shard_size=2, min_steps=2, max_steps=2, top_k=3,
-                      span=[0, 1], dtype="torch.float32", epochs=2, batch_size=4,
-                      prompt="a", max_new_tokens=2)
+        config.update(
+            num_samples=4,
+            shard_size=2,
+            min_steps=2,
+            max_steps=2,
+            top_k=3,
+            span=[0, 1],
+            dtype="torch.float32",
+            epochs=2,
+            batch_size=4,
+            prompt="a",
+            max_new_tokens=2,
+        )
         previous = Path.cwd()
         self.addCleanup(os.chdir, previous)
         os.chdir(self.root)

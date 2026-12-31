@@ -7,6 +7,7 @@ import math
 @dataclass(frozen=True)
 class DecoderConfig:
     """Paper defaults, with the length offset taken from the released code."""
+
     # 保存超参数并检查是否合法
 
     beam_width: int = 5
@@ -21,8 +22,14 @@ class DecoderConfig:
     def __post_init__(self):
         if self.beam_width < 1 or self.candidates_per_beam < 1:
             raise ValueError("B and K must be positive")
-        values = (self.alpha, self.gamma, self.tau, self.tau_fact,
-                  self.length_penalty, self.length_offset)
+        values = (
+            self.alpha,
+            self.gamma,
+            self.tau,
+            self.tau_fact,
+            self.length_penalty,
+            self.length_offset,
+        )
         for value in values:
             if not math.isfinite(value):
                 raise ValueError("Configuration values must be finite")
@@ -64,5 +71,5 @@ def normalized_score(score, length, config=DecoderConfig()):
     if length < 0:
         raise ValueError("Length cannot be negative")
     factor = (config.length_offset + length) / (config.length_offset + 1)
-    divisor = factor ** config.length_penalty
+    divisor = factor**config.length_penalty
     return score / divisor

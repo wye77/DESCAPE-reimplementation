@@ -49,7 +49,7 @@ before interpreting ablations.
 ## Local checks from the repository root
 
 ```bash
-cd /Users/wu/DESCAPE
+cd ${HOME}/DESCAPE
 bash -n task064/run.sh
 CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 OMP_NUM_THREADS=2 /opt/anaconda3/bin/python -B -m unittest task064.test_experiment -v
 CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false OMP_NUM_THREADS=2 /opt/anaconda3/bin/python -B -m unittest discover -s . -t .
@@ -66,10 +66,10 @@ The existing source directory stays in place. Only the diagnostic scripts
 and the Task 06.3 replay helper are transferred from the Mac.
 
 ```bash
-cd /Users/wu/DESCAPE
+cd ${HOME}/DESCAPE
 set -eo pipefail
-AP=ywu887@ap2001.chtc.wisc.edu
-DEST=/home/ywu887/DESCAPE_task05/task064_run01
+AP=USERNAME@HOST
+DEST=/home/USERNAME/DESCAPE_task05/task064_run01
 ssh "$AP" "mkdir -m 700 '$DEST'"
 COPYFILE_DISABLE=1 tar --exclude='__pycache__' --exclude='.DS_Store' -cf - task064 reimplementation/task063/weight_replay.py | ssh "$AP" "cd '$DEST' && tar -xf -"
 ssh "$AP"
@@ -87,13 +87,13 @@ including pip access if the pinned packages are missing. Each job requests
 four CPUs, 24 GB memory and 28 GB disk with two Torch threads.
 
 ```bash
-cd /home/ywu887/DESCAPE_task05/task064_run01
+cd /home/USERNAME/DESCAPE_task05/task064_run01
 umask 077
-SRC=/home/ywu887/DESCAPE_task05/task062_run01/chtc/runs/mid01
+SRC=/home/USERNAME/DESCAPE_task05/task062_run01/chtc/runs/mid01
 OUT=outputs/task064/loss01
 quota -s
 ls -lh "$SRC"/{code.tar,plan.json,validation.json,trained.tar,shard-*.tar}
-ls -lh /staging/y/ywu887/"$(cat "$SRC/table.ref")"
+ls -lh /staging/INITIAL/USERNAME/"$(cat "$SRC/table.ref")"
 python3 -B -m task064.plan loss01 init --source "$SRC"
 cat "$OUT/experiment.json" "$OUT/replay.sub"
 (cd "$OUT" && condor_submit -dry-run /dev/null replay.sub)
@@ -135,7 +135,7 @@ condor_q -hold
 ## Review after all five successful transfers
 
 ```bash
-cd /home/ywu887/DESCAPE_task05/task064_run01
+cd /home/USERNAME/DESCAPE_task05/task064_run01
 OUT=outputs/task064/loss01
 ls -lh "$OUT"/logs "$OUT"/b*-*.tar
 python3 -B -m task064.plan loss01 review

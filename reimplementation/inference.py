@@ -21,7 +21,9 @@ def load_model(model_path, device="cpu", dtype=torch.float32):
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
     model = AutoModelForCausalLM.from_pretrained(
-        model_path, local_files_only=True, dtype=dtype,
+        model_path,
+        local_files_only=True,
+        dtype=dtype,
     )
     model = model.to(device)
     model.eval()
@@ -40,13 +42,20 @@ def tokenize(tokenizer, texts, *, chat=False):
         for text in texts:
             messages = [{"role": "user", "content": text}]
             prompt = tokenizer.apply_chat_template(
-                messages, tokenize=False, add_generation_prompt=True,
+                messages,
+                tokenize=False,
+                add_generation_prompt=True,
             )
             prompts.append(prompt)
         texts = prompts
     # 保证每一个样本的最后一个位置都是真实 Token，而不是 PAD
-    encoded = tokenizer(texts, padding=True, return_tensors="pt",
-                        return_attention_mask=True, add_special_tokens=not chat)
+    encoded = tokenizer(
+        texts,
+        padding=True,
+        return_tensors="pt",
+        return_attention_mask=True,
+        add_special_tokens=not chat,
+    )
     return {"input_ids": encoded["input_ids"], "attention_mask": encoded["attention_mask"]}
 
 
@@ -64,8 +73,10 @@ def next_token(model, input_ids, attention_mask):
     input_ids = input_ids.to(device)
     attention_mask = attention_mask.to(device)
     output = model(
-        input_ids=input_ids, attention_mask=attention_mask,
-        use_cache=False, return_dict=True,
+        input_ids=input_ids,
+        attention_mask=attention_mask,
+        use_cache=False,
+        return_dict=True,
     )
     # Copy the slice so retaining it does not retain the full [B,T,V] storage.
     last_position = output.logits[:, -1, :]

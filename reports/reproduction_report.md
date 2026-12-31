@@ -147,7 +147,7 @@ The local audit used the downloaded `task064/loss01/` directory read-only. [Audi
 Run from the repository root with the local project environment. The following command regenerates the audit JSON, epoch CSV and figures in this report directory. It performs no training and writes no checkpoints.
 
 ```bash
-MPLCONFIGDIR=/tmp/descape07-mpl /opt/anaconda3/bin/python -B -m reports.audit /Users/wu/DESCAPE-results/task064/loss01
+MPLCONFIGDIR=/tmp/descape07-mpl /opt/anaconda3/bin/python -B -m reports.audit ${HOME}/DESCAPE-results/task064/loss01
 ```
 
-[Audit script](audit.py) · [Figure and table script](plots.py) · [Experiment protocol](../task064/README.md) · [Proposed README addition](README_proposed.md)
+[Audit script](audit.py) · [Figure and table script](plots.py) · [Experiment protocol](../task064/README.md) · [Consolidated results](reproduction_results.md)

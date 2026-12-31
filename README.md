@@ -1,3 +1,11 @@
+# DESCAPE reproduction · Qwen2.5-7B-Instruct
+
+[Results and comparison tables](reports/reproduction_results.md) · [Independent implementation](reimplementation/README.md) · [Full training](chtc/FULL_RUN.md) · [Generation](bench08/README.md) · [Ablation](bench09/README.md) · [Evaluation](bench10/README.md)
+
+The current source tree excludes weights, datasets, run bundles and credentials. The three released Probes remain in the upstream [initial release](https://github.com/hayeonggg/DESCAPE/tree/f0e3dbfcefa97d0bf7e59276cfff9b4f8edd2ac9/checkpoints). Place them in `checkpoints/` to use the named Probes described below. Obtain released checkpoints from the [original repository](https://github.com/hayeonggg/DESCAPE) separately. Replace USERNAME, INITIAL and HOST in cluster examples and scripts with site-specific values before packaging. Historical paths and commands describe the original deployment. The upstream README follows.
+
+---
+
 # Look Before You Leap: Factual Decoding with Internal Attribution Signals
 
 [![Paper](https://img.shields.io/badge/Paper-arxiv-b31b1b)](https://arxiv.org/abs/2609.15745)

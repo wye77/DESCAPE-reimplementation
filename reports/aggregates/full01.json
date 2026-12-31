@@ -1,0 +1,38 @@
+{
+  "prompts": 3000,
+  "steps": 207348,
+  "training_pairs": 1647850,
+  "validation_pairs": 425630,
+  "validation_prompts": 600,
+  "rank_only_validation_rho": 0.23806010006640532,
+  "selected_epoch": {
+    "epoch": 27,
+    "train_loss": 1.0088702396766562,
+    "validation_loss": 12.319315910339355,
+    "spearman": 0.0659825993618578
+  },
+  "predictions": {
+    "count": 425630,
+    "mean": 10.760226530957384,
+    "std": 0.9848615946911615,
+    "min_p01_p25_median_p75_p99_max": [
+      5.982080936431885,
+      8.538451328277588,
+      10.128575563430786,
+      10.738797664642334,
+      11.358887910842896,
+      13.29464457511902,
+      19.348163604736328
+    ],
+    "negative": 0,
+    "zero": 0,
+    "positive": 425630,
+    "above_3": 425630,
+    "nonfinite": 0
+  },
+  "best_sha256": "402e8da1bd88a0f76e6db38a3ca44125156364f1a885bed98f7766d041aaad60",
+  "review_flags": [
+    "Candidate rank baseline matches or exceeds Probe correlation"
+  ],
+  "validation_target_mean": -2.0521048581444026
+}

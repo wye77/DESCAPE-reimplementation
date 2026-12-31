@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # PyTorch cannot always resolve the container UID on a CHTC execution node.
-export LOGNAME=ywu887
-export USER=ywu887
+export LOGNAME=USERNAME
+export USER=USERNAME
 export TORCHINDUCTOR_CACHE_DIR="$PWD/.torchinductor"
 mkdir -p "$TORCHINDUCTOR_CACHE_DIR"
 
@@ -19,8 +19,17 @@ index="$2"
 date -u
 echo "Container starting $stage for index $index in job $JOB_ID"
 df -k .
+python -B - <<'CHECK'
+import hashlib
+import json
+from pathlib import Path
+
+config = json.loads(Path("experiment.json").read_text())
+code = Path("code.tar").read_bytes()
+if hashlib.sha256(code).hexdigest() != config["expected_code"]:
+    raise ValueError("Code archive changed")
+CHECK
 tar -xf code.tar
-python -B -c 'from pathlib import Path; import json, hashlib; config=json.loads(Path("experiment.json").read_text()); assert hashlib.sha256(Path("code.tar").read_bytes()).hexdigest()==config["expected_code"]'
 if [[ -f descape_inputs.tar ]]; then
     python -B -m chtc.storage experiment.json --check-tar < /dev/null
     mkdir inputs
@@ -30,7 +39,10 @@ fi
 if [[ -f table.ref ]]; then
     read -r table_name < table.ref
     [[ "$table_name" =~ ^[a-zA-Z0-9_-]+\.bin$ ]]
-    mv "$table_name" embeddings.bin
+    if [[ -f "$table_name" ]]; then
+        mv "$table_name" embeddings.bin
+    fi
+    test -s embeddings.bin
 fi
 # Prefer the existing pilot packages. Only install small runtime dependencies
 # in the job's scratch directory if the container does not already supply them.

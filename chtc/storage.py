@@ -6,8 +6,13 @@ import tarfile
 from pathlib import Path
 
 
-def estimate(config, archive_bytes=15_260_000_000, expanded_bytes=20_000_000_000,
-             hidden_size=3584, vocabulary=152064):
+def estimate(
+    config,
+    archive_bytes=15_260_000_000,
+    expanded_bytes=20_000_000_000,
+    hidden_size=3584,
+    vocabulary=152064,
+):
     steps = config["num_samples"] * config["max_steps"]
     pairs = steps * config["top_k"]
     legacy = pairs * (8 * hidden_size + 12)
@@ -19,14 +24,23 @@ def estimate(config, archive_bytes=15_260_000_000, expanded_bytes=20_000_000_000
     model_job = archive_bytes + expanded_bytes + 8_000_000_000
     cache_job = table + 2 * compact + 8_000_000_000
     return {
-        "max_steps": steps, "max_pairs": pairs, "legacy_bytes": legacy,
-        "table_bytes": table, "shard_payload_bytes": shard_bytes,
-        "all_shards_bytes": compact, "optimized_bytes": compact + table,
+        "max_steps": steps,
+        "max_pairs": pairs,
+        "legacy_bytes": legacy,
+        "table_bytes": table,
+        "shard_payload_bytes": shard_bytes,
+        "all_shards_bytes": compact,
+        "optimized_bytes": compact + table,
         "staging_bytes": archive_bytes + table,
         "home_per_run_bytes": compact + 1_000_000_000,
         "saving_percent": 100 * (1 - (compact + table) / legacy),
-        "scratch_bytes": {"prepare": model_job + table, "collect": model_job + 2 * shard_bytes,
-                          "validate": cache_job, "train": cache_job, "generate": model_job + 1_000_000_000},
+        "scratch_bytes": {
+            "prepare": model_job + table,
+            "collect": model_job + 2 * shard_bytes,
+            "validate": cache_job,
+            "train": cache_job,
+            "generate": model_job + 1_000_000_000,
+        },
     }
 
 

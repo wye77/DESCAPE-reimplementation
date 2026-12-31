@@ -9,6 +9,7 @@ from pathlib import Path
 import platform
 import shutil
 import tarfile
+import tempfile
 import time
 
 import torch
@@ -17,7 +18,13 @@ import scipy
 
 from reimplementation.ablation import LayerSpan
 from reimplementation.compact import (
-    build_plan, digest, embedding_identity, file_hash, read_json, write_json, write_shard,
+    build_plan,
+    digest,
+    embedding_identity,
+    file_hash,
+    read_json,
+    write_json,
+    write_shard,
 )
 from reimplementation.diagnostics import approved_dataset, selected_diagnostics, validate_dataset
 from reimplementation.generation import Decoder
@@ -67,6 +74,8 @@ def prepare(settings, model, questions, model_hash, data_hash):
     if Path("reuse.json").exists():
         table_hash = embedding_identity(model)
         previous = read_json("reuse.json")
+        if settings.get("dual_cache") and previous["dataset_revision"] != data_hash:
+            raise ValueError("Full training requires the original Dolly revision")
         if previous["model_revision"] != model_hash or previous["embedding_sha256"] != table_hash:
             raise ValueError("The requested shared table belongs to another revision")
     else:
@@ -85,11 +94,19 @@ def unpack_shards():
     # Only extract flat numeric arrays and their manifest into the expected subdirectory.
     for archive in sorted(Path(".").glob("shard-*.tar")):
         folder = Path(archive.stem)
+        if folder.is_dir() and Path("resume.pt").is_file():
+            # The same execution sandbox can survive a scheduler checkpoint.
+            # approved_dataset verifies all extracted file hashes again.
+            continue
         folder.mkdir()
         with tarfile.open(archive) as source:
             for member in source:
                 if not member.isfile() or member.name not in (
-                    "manifest.json", "targets.bin", "indices.bin", "token_ids.bin", "hidden.bin"
+                    "manifest.json",
+                    "targets.bin",
+                    "indices.bin",
+                    "token_ids.bin",
+                    "hidden.bin",
                 ):
                     raise ValueError("Unexpected file inside a compact shard")
                 with (folder / member.name).open("xb") as output:
@@ -102,15 +119,22 @@ def train_cached(settings):
     args = parse_args(["--dataset-path", ".", "--checkpoint-dir", "training", "--device", "cpu"])
     for key in ("seed", "epochs", "batch_size", "lr", "val_ratio", "dropout", "delta", "beta"):
         setattr(args, key, settings[key])
-    best = train(args, dataset=dataset)
-    review = selected_diagnostics(dataset, "training/best.pt", report)
-    review["best_sha256"] = file_hash("training/best.pt")
+    interval = settings.get("checkpoint_interval", 0)
+    if interval and Path("resume.pt").exists():
+        args.checkpoint_dir = tempfile.mkdtemp(prefix="resumed-", dir=".")
+    folder = Path(args.checkpoint_dir)
+    best = train(args, dataset=dataset, restart_file="resume.pt", checkpoint_interval=interval)
+    if best is None:
+        print("Saved resume.pt for HTCondor checkpoint transfer", flush=True)
+        raise SystemExit(85)
+    review = selected_diagnostics(dataset, folder / "best.pt", report)
+    review["best_sha256"] = file_hash(folder / "best.pt")
     review["identity"] = dataset.identity
     review["best"] = best
-    write_json("training/summary.json", review)
+    write_json(folder / "summary.json", review)
     print(json.dumps(review, allow_nan=False), flush=True)
     with tarfile.open("trained.tar", "w") as archive:
-        archive.add("training")
+        archive.add(folder, arcname="training")
 
 
 def generate(model, tokenizer, plan):
@@ -129,13 +153,21 @@ def generate(model, tokenizer, plan):
     results = []
     for method in ("greedy", "beam", "descape"):
         started = time.monotonic()
-        response = decoder.generate(settings["prompt"], method, chat=True,
-                                    max_length=settings["max_new_tokens"])
+        response = decoder.generate(
+            settings["prompt"], method, chat=True, max_length=settings["max_new_tokens"]
+        )
         output = asdict(response)
         output["seconds"] = time.monotonic() - started
         results.append(output)
-    write_json("responses.json", {"plan": digest(plan), "prompt": settings["prompt"],
-                                  "checkpoint": summary, "results": results})
+    write_json(
+        "responses.json",
+        {
+            "plan": digest(plan),
+            "prompt": settings["prompt"],
+            "checkpoint": summary,
+            "results": results,
+        },
+    )
 
 
 def execute(stage, settings, index):
@@ -213,8 +245,14 @@ def main():
     torch.set_num_threads(int(os.environ.get("OMP_NUM_THREADS", "2")))
     started = time.monotonic()
     before = shutil.disk_usage(".").free
-    result = {"stage": args.stage, "index": args.index, "settings": settings,
-              "gpu": None, "job": os.environ.get("JOB_ID"), "started_unix": time.time()}
+    result = {
+        "stage": args.stage,
+        "index": args.index,
+        "settings": settings,
+        "gpu": None,
+        "job": os.environ.get("JOB_ID"),
+        "started_unix": time.time(),
+    }
     if args.stage in ("collect", "generate"):
         result["gpu"] = torch.cuda.get_device_name()
         result["gpu_capability"] = list(torch.cuda.get_device_capability())

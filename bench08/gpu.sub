@@ -1,0 +1,19 @@
+universe = container
+container_image = docker://pytorch/pytorch:2.11.0-cuda12.8-cudnn9-devel
+executable = run.sh
+arguments = $(part) $(Cluster).$(Process) $(digest) $(codehash)
+request_cpus = 2
+request_memory = 48GB
+request_disk = 60GB
+request_gpus = 1
+gpus_minimum_memory = 24000
+requirements = (HasCHTCStaging == true)
+should_transfer_files = YES
+when_to_transfer_output = ON_SUCCESS
+success_exit_code = 0
+transfer_input_files = $(inputs)
+transfer_output_files = result.json
+transfer_output_remaps = "result.json=results/$(part)-$(Cluster).$(Process).json"
+output = logs/$(part)-$(Cluster).$(Process).out
+error = logs/$(part)-$(Cluster).$(Process).err
+log = logs/$(part)-$(Cluster).$(Process).log

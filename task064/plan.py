@@ -17,7 +17,7 @@ CONDITIONS = {
     "b1": {"beta": 1.0, "condition": "diagnostic ablation"},
     "b2": {"beta": 2.0, "condition": "original reproduction"},
 }
-STAGING = Path("/staging/y/ywu887")
+STAGING = Path("/staging/INITIAL/USERNAME")
 
 
 def read(path):

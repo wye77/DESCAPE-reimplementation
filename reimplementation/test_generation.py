@@ -31,7 +31,9 @@ class GenerationTests(unittest.TestCase):
         self.tokenizer = local_tokenizer()
         self.probe = Probe(16).eval()
         self.checkpoint = {
-            "hidden_size": 16, "span": [0, 1], "config": {"dropout": 0.1},
+            "hidden_size": 16,
+            "span": [0, 1],
+            "config": {"dropout": 0.1},
             "probe_state": self.probe.state_dict(),
         }
         torch.save(self.checkpoint, self.path)
@@ -48,8 +50,12 @@ class GenerationTests(unittest.TestCase):
 
     def test_released_concatenation_format(self):
         released = {
-            "config": {"input_dim": 32, "hidden_dim": 16, "probe_layer": 1,
-                       "factual_layers": [0, 1]},
+            "config": {
+                "input_dim": 32,
+                "hidden_dim": 16,
+                "probe_layer": 1,
+                "factual_layers": [0, 1],
+            },
             "head_state_dict": {},
         }
         mapping = {"first": "net.0", "second": "net.3", "output": "net.6"}
@@ -101,7 +107,7 @@ class GenerationTests(unittest.TestCase):
             hidden = reference.hidden_states[2][0, -1, :]
             logits = reference.logits[0, -1, :].float()
             log_probs = logits.log_softmax(-1)
-            ranked = log_probs[:len(self.tokenizer)].argsort(descending=True)
+            ranked = log_probs[: len(self.tokenizer)].argsort(descending=True)
             expected_ids = ranked[:4].tolist()
             embedding_table = self.model.get_input_embeddings().weight
             rows = []
@@ -172,8 +178,9 @@ class GenerationTests(unittest.TestCase):
 
     def test_zero_weights_match_beam_with_probe_still_executed(self):
         config = DecoderConfig(beam_width=3, candidates_per_beam=4, alpha=0, gamma=0)
-        baseline = self.decoder.generate("a b", method="beam", config=config,
-                                         min_length=3, max_length=4)
+        baseline = self.decoder.generate(
+            "a b", method="beam", config=config, min_length=3, max_length=4
+        )
         with patch.object(self.decoder.probe, "forward", wraps=self.decoder.probe.forward) as call:
             guided = self.decoder.generate("a b", config=config, min_length=3, max_length=4)
         self.assertGreater(call.call_count, 1)
@@ -264,6 +271,7 @@ class GenerationTests(unittest.TestCase):
             return output
 
         with patch.object(self.model, "forward", wraps=self.model.forward) as forward:
+
             def scripted_forward(*args, **kwargs):
                 result = self.model.__class__.forward(self.model, *args, **kwargs)
                 return scripted_logits(self.model, (kwargs["input_ids"],), result)
@@ -284,8 +292,20 @@ class GenerationTests(unittest.TestCase):
         questions = [("a", "", 1), ("b", "", 1), ("c", "", 1)]
         settings = {"top_k": 3, "min_steps": 1, "max_steps": 2}
         collect_dataset(self.model, self.tokenizer, questions, self.decoder.span, cache, settings)
-        args = parse_args(["--dataset-path", str(cache), "--checkpoint-dir", str(run),
-                           "--device", "cpu", "--epochs", "2", "--batch-size", "4"])
+        args = parse_args(
+            [
+                "--dataset-path",
+                str(cache),
+                "--checkpoint-dir",
+                str(run),
+                "--device",
+                "cpu",
+                "--epochs",
+                "2",
+                "--batch-size",
+                "4",
+            ]
+        )
         with redirect_stdout(io.StringIO()):
             train(args)
         decoder = Decoder(self.model, self.tokenizer, run / "best.pt")
@@ -332,11 +352,24 @@ class GenerationTests(unittest.TestCase):
         self.tokenizer.save_pretrained(folder)
         output = io.StringIO()
         with redirect_stdout(output):
-            main(["--model-path", str(folder), "--checkpoint", str(self.path),
-                  "--prompt", "a", "--max-new-tokens", "2", "--device", "cpu"])
+            main(
+                [
+                    "--model-path",
+                    str(folder),
+                    "--checkpoint",
+                    str(self.path),
+                    "--prompt",
+                    "a",
+                    "--max-new-tokens",
+                    "2",
+                    "--device",
+                    "cpu",
+                ]
+            )
         response = json.loads(output.getvalue())
         self.assertEqual(response["method"], "descape")
         self.assertTrue(1 <= len(response["token_ids"]) <= 2)
-        self.assertEqual(response["text"], self.tokenizer.decode(response["token_ids"],
-                                                                skip_special_tokens=True))
+        self.assertEqual(
+            response["text"], self.tokenizer.decode(response["token_ids"], skip_special_tokens=True)
+        )
         self.assertTrue(math.isfinite(response["normalized_score"]))

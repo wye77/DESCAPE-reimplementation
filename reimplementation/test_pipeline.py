@@ -19,7 +19,11 @@ from .inference import tokenize
 from .probe import Probe
 from .probe_data import collect_step
 from .probe_dataset import (
-    CandidateDataset, collect_dataset, format_prompt, load_questions, source_groups,
+    CandidateDataset,
+    collect_dataset,
+    format_prompt,
+    load_questions,
+    source_groups,
 )
 from .probe_dataset import main as collect_main
 from .test_ablation import tiny_model
@@ -31,7 +35,10 @@ def local_tokenizer():
     backend = Tokenizer(WordLevel(vocabulary, unk_token="<unk>"))
     backend.pre_tokenizer = Whitespace()
     tokenizer = PreTrainedTokenizerFast(
-        tokenizer_object=backend, unk_token="<unk>", eos_token="<eos>", pad_token="<eos>",
+        tokenizer_object=backend,
+        unk_token="<unk>",
+        eos_token="<eos>",
+        pad_token="<eos>",
     )
     tokenizer.padding_side = "left"
     tokenizer.chat_template = "{{ messages[0]['content'] }} {{ messages[1]['content'] }}"
@@ -48,8 +55,14 @@ class DollyTests(unittest.TestCase):
     def test_filtering_context_and_seeded_sampling(self):
         rows = []
         for category in ("open_qa", "closed_qa", "general_qa", "summarization"):
-            rows.append({"category": category, "instruction": " " + category,
-                         "context": " passage ", "response": " gold answer "})
+            rows.append(
+                {
+                    "category": category,
+                    "instruction": " " + category,
+                    "context": " passage ",
+                    "response": " gold answer ",
+                }
+            )
         rows.append({"category": "open_qa", "instruction": "missing answer"})
         rows.append({"category": "general_qa", "response": "missing question"})
         with tempfile.TemporaryDirectory() as folder:
@@ -67,15 +80,18 @@ class DollyTests(unittest.TestCase):
 
     def test_prompt_boundaries(self):
         tokenizer = local_tokenizer()
-        for words, expected in [(15, "one concise sentence"), (16, "2-3 sentences"),
-                                (50, "2-3 sentences"), (51, "a short paragraph")]:
+        for words, expected in [
+            (15, "one concise sentence"),
+            (16, "2-3 sentences"),
+            (50, "2-3 sentences"),
+            (51, "a short paragraph"),
+        ]:
             prompt = format_prompt(tokenizer, "What?", "source", words)
             self.assertIn("What?\n\nContext: source\nAnswer in " + expected + ".", prompt)
         self.assertNotIn("Context:", format_prompt(tokenizer, "a", "", 1))
 
     def test_transitive_groups_ignore_case_and_whitespace(self):
-        questions = [("A B", "", 2), ("a  b", "source", 7),
-                     ("C", "SOURCE ", 3), ("D", "", 4)]
+        questions = [("A B", "", 2), ("a  b", "source", 7), ("C", "SOURCE ", 3), ("D", "", 4)]
         groups = source_groups(questions)
         self.assertEqual(len(set(groups[:3])), 1)
         self.assertNotEqual(groups[0], groups[3])
@@ -91,19 +107,31 @@ class PipelineTests(unittest.TestCase):
         self.tokenizer = local_tokenizer()
         self.span = LayerSpan(0, 1)
         self.settings = {"top_k": 3, "min_steps": 2, "max_steps": 2}
-        self.questions = [("a", "", 1), ("b", "", 1), ("c", "", 1),
-                          ("d", "", 1), ("A", "", 20)]
+        self.questions = [("a", "", 1), ("b", "", 1), ("c", "", 1), ("d", "", 1), ("A", "", 20)]
 
     def collect(self):
-        collect_dataset(self.model, self.tokenizer, self.questions, self.span,
-                        self.cache, self.settings)
+        collect_dataset(
+            self.model, self.tokenizer, self.questions, self.span, self.cache, self.settings
+        )
         return CandidateDataset(self.cache)
 
     def training_args(self, name):
-        return parse_args([
-            "--dataset-path", str(self.cache), "--checkpoint-dir", str(self.root / name),
-            "--batch-size", "5", "--epochs", "3", "--seed", "7", "--device", "cpu",
-        ])
+        return parse_args(
+            [
+                "--dataset-path",
+                str(self.cache),
+                "--checkpoint-dir",
+                str(self.root / name),
+                "--batch-size",
+                "5",
+                "--epochs",
+                "3",
+                "--seed",
+                "7",
+                "--device",
+                "cpu",
+            ]
+        )
 
     def test_disk_round_trip_and_alignment_after_greedy_extension(self):
         dataset = self.collect()
@@ -197,9 +225,28 @@ class PipelineTests(unittest.TestCase):
         for word in ("a", "b", "c"):
             rows.append({"category": "open_qa", "instruction": word, "response": "example"})
         write_questions(source, rows)
-        collect_main(["--model-path", str(folder), "--dataset-path", str(source),
-                      "--output-dir", str(self.cache), "--device", "cpu", "--layer-span", "0-1",
-                      "--top-k", "2", "--num-samples", "2", "--min-steps", "1", "--max-steps", "1"])
+        collect_main(
+            [
+                "--model-path",
+                str(folder),
+                "--dataset-path",
+                str(source),
+                "--output-dir",
+                str(self.cache),
+                "--device",
+                "cpu",
+                "--layer-span",
+                "0-1",
+                "--top-k",
+                "2",
+                "--num-samples",
+                "2",
+                "--min-steps",
+                "1",
+                "--max-steps",
+                "1",
+            ]
+        )
         dataset = CandidateDataset(self.cache)
         self.assertEqual(len(dataset), 4)
         self.assertEqual(dataset.metadata["span"], [0, 1])
@@ -251,7 +298,10 @@ class PipelineTests(unittest.TestCase):
         loss, rho = validate(probe, loader, "cpu")
         self.assertIsNone(rho)
         self.assertTrue(math.isfinite(loss))
-        with patch("reimplementation.train_probe.validate", side_effect=[(0.3, None), (0.1, None), (0.2, None)]):
+        with patch(
+            "reimplementation.train_probe.validate",
+            side_effect=[(0.3, None), (0.1, None), (0.2, None)],
+        ):
             best = train(self.training_args("fallback"))
         self.assertEqual(best["epoch"], 2)
 
@@ -263,11 +313,10 @@ class TrainingTests(unittest.TestCase):
         self.assertEqual((args.val_ratio, args.delta, args.beta), (0.2, 1.0, 2.0))
 
     def test_validation_handles_tied_ranks_across_batches(self):
-        features = torch.tensor([1., 2., 2., 3.])
-        targets = torch.tensor([1., 3., 2., 4.])
+        features = torch.tensor([1.0, 2.0, 2.0, 3.0])
+        targets = torch.tensor([1.0, 3.0, 2.0, 4.0])
         loader = DataLoader(TensorDataset(features, targets), batch_size=3)
         loss, rho = validate(torch.nn.Identity(), loader, "cpu")
         self.assertAlmostEqual(loss, 0.25)
         # Centered ranks: [-1.5, 0, 0, 1.5] and [-1.5, 0.5, -0.5, 1.5].
         self.assertAlmostEqual(rho, 4.5 / math.sqrt(4.5 * 5))
-

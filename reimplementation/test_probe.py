@@ -122,7 +122,7 @@ class ProbeTrainingTests(unittest.TestCase):
         expected = (1.5 + 0.125 * math.e + 1.5 * math.exp(4)) / denominator
         self.assertAlmostEqual(loss.item(), expected, places=6)
         loss.backward()
-        gradient = torch.tensor([[1., 0.], [-0.5 * math.e, -math.exp(4)]])
+        gradient = torch.tensor([[1.0, 0.0], [-0.5 * math.e, -math.exp(4)]])
         torch.testing.assert_close(predictions.grad, gradient / denominator)
 
     def test_zero_beta_and_custom_huber_threshold(self):
@@ -159,7 +159,7 @@ class ProbeTrainingTests(unittest.TestCase):
         probe = Probe(2, dropout=0)
         optimizer = AdamW(probe.parameters(), lr=3e-4)
         features = torch.full((2, 4), 100.0)
-        targets = torch.tensor([1000., 1000.])
+        targets = torch.tensor([1000.0, 1000.0])
         train_step(probe, optimizer, features, targets)
         squared_norm = 0.0
         for parameter in probe.parameters():

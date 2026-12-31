@@ -4,10 +4,20 @@ import math
 import unittest
 
 from reimplementation.beam_search import (
-    Beam, best_beam, beam_step, decode, expand_beam, select_beams, select_candidates,
+    Beam,
+    best_beam,
+    beam_step,
+    decode,
+    expand_beam,
+    select_beams,
+    select_candidates,
 )
 from reimplementation.scoring import (
-    DecoderConfig, factual_bonus, normalized_score, risk_penalty, token_score,
+    DecoderConfig,
+    factual_bonus,
+    normalized_score,
+    risk_penalty,
+    token_score,
 )
 
 
@@ -15,13 +25,21 @@ class ScoringTests(unittest.TestCase):
     def test_defaults(self):
         config = DecoderConfig()
         self.assertEqual((config.beam_width, config.candidates_per_beam), (5, 12))
-        self.assertEqual((config.alpha, config.gamma, config.tau, config.tau_fact,
-                          config.length_penalty), (0.5, 0.3, 3.0, 0.5, 0.6))
+        self.assertEqual(
+            (config.alpha, config.gamma, config.tau, config.tau_fact, config.length_penalty),
+            (0.5, 0.3, 3.0, 0.5, 0.6),
+        )
 
     def test_threshold_boundaries(self):
-        cases = [(-2.0, 0, 0), (0.499999, 0, 0), (0.5, 0, 0.3),
-                 (2.999999, 0, 0.3), (3.0, 0, 0), (3.000001, 0.0000005, 0),
-                 (5.0, 1.0, 0)]
+        cases = [
+            (-2.0, 0, 0),
+            (0.499999, 0, 0),
+            (0.5, 0, 0.3),
+            (2.999999, 0, 0.3),
+            (3.0, 0, 0),
+            (3.000001, 0.0000005, 0),
+            (5.0, 1.0, 0),
+        ]
         for signal, penalty, bonus in cases:
             with self.subTest(signal=signal):
                 self.assertAlmostEqual(risk_penalty(signal), penalty)
@@ -29,8 +47,7 @@ class ScoringTests(unittest.TestCase):
                 self.assertAlmostEqual(token_score(-1.0, signal), -1.0 - penalty + bonus)
 
     def test_bonus_can_change_winner(self):
-        self.assertGreater(token_score(math.log(0.4), 1.0),
-                           token_score(math.log(0.6), 5.0))
+        self.assertGreater(token_score(math.log(0.4), 1.0), token_score(math.log(0.6), 5.0))
 
     def test_zero_weights_restore_log_probability(self):
         config = DecoderConfig(alpha=0, gamma=0)
@@ -38,7 +55,7 @@ class ScoringTests(unittest.TestCase):
             self.assertEqual(token_score(-0.7, signal, config), -0.7)
 
     def test_invalid_score_inputs(self):
-        for log_p, signal in ((0.2, 1.0), (float('nan'), 1.0), (-1.0, float('inf'))):
+        for log_p, signal in ((0.2, 1.0), (float("nan"), 1.0), (-1.0, float("inf"))):
             with self.subTest(log_p=log_p, signal=signal):
                 with self.assertRaises(ValueError):
                     token_score(log_p, signal)
@@ -52,8 +69,7 @@ class BeamTests(unittest.TestCase):
     def test_top_k_uses_probability_before_signal(self):
         log_probs = {1: math.log(0.5), 2: math.log(0.3), 3: math.log(0.2)}
         signals = {1: 9.0, 2: 9.0, 3: 1.0}
-        children = expand_beam(Beam(), log_probs, signals, 99,
-                               DecoderConfig(candidates_per_beam=2))
+        children = expand_beam(Beam(), log_probs, signals, 99, DecoderConfig(candidates_per_beam=2))
         self.assertEqual([beam.tokens for beam in children], [(1,), (2,)])
 
     def test_top_k_excludes_blocked_and_impossible_tokens(self):
@@ -63,8 +79,9 @@ class BeamTests(unittest.TestCase):
         def provider(tokens):
             return ({7: math.log(0.6), 8: math.log(0.4)}, {7: 0.0, 8: 1.0})
 
-        result = beam_step([Beam((1,), -0.1), Beam((2,), -2.0)], provider, 99,
-                           DecoderConfig(beam_width=2))
+        result = beam_step(
+            [Beam((1,), -0.1), Beam((2,), -2.0)], provider, 99, DecoderConfig(beam_width=2)
+        )
         self.assertEqual([beam.tokens for beam in result], [(1, 7), (1, 8)])
         self.assertAlmostEqual(result[1].score, -0.1 + math.log(0.4) + 0.3)
 
@@ -81,8 +98,7 @@ class BeamTests(unittest.TestCase):
         children = expand_beam(Beam(), log_probs, signals, 99)
         self.assertEqual(len(children), 12)
         selected = beam_step([Beam()], provider, 99)
-        self.assertEqual([beam.tokens for beam in selected],
-                         [(0,), (1,), (2,), (3,), (4,)])
+        self.assertEqual([beam.tokens for beam in selected], [(0,), (1,), (2,), (3,), (4,)])
 
     def test_dedup_keeps_best_and_refills_from_full_pool(self):
         duplicates = []
@@ -157,5 +173,5 @@ class BeamTests(unittest.TestCase):
         self.assertAlmostEqual(result.score, math.log(0.4) + 0.3)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

@@ -15,10 +15,14 @@ def describe(values):
         raise ValueError("Cannot summarize empty or nonfinite measurements")
     percentiles = np.percentile(values, [0, 1, 25, 50, 75, 99, 100])
     return {
-        "count": int(values.size), "mean": float(values.mean()), "std": float(values.std()),
+        "count": int(values.size),
+        "mean": float(values.mean()),
+        "std": float(values.std()),
         "min_p01_p25_median_p75_p99_max": percentiles.tolist(),
-        "negative": int((values < 0).sum()), "zero": int((values == 0).sum()),
-        "positive": int((values > 0).sum()), "above_3": int((values > 3).sum()),
+        "negative": int((values < 0).sum()),
+        "zero": int((values == 0).sum()),
+        "positive": int((values > 0).sum()),
+        "above_3": int((values > 3).sum()),
         "nonfinite": 0,
     }
 
@@ -32,8 +36,9 @@ def rank_correlation(predicted, targets):
 def weight_diagnostics(targets, settings):
     """Reproduce first-epoch weighting without fitting or changing the Probe."""
     generator = torch.Generator().manual_seed(settings["seed"])
-    loader = DataLoader(targets, shuffle=True, batch_size=settings["batch_size"],
-                        generator=generator)
+    loader = DataLoader(
+        targets, shuffle=True, batch_size=settings["batch_size"], generator=generator
+    )
     max_shares = []
     effective_sizes = []
     for batch in loader:
@@ -41,15 +46,21 @@ def weight_diagnostics(targets, settings):
         scaled = settings.get("beta", 2.0) * batch.clamp(min=0)
         proportions = torch.softmax(scaled, dim=0)
         max_shares.append(proportions.max().item())
-        effective_sizes.append(1.0 / proportions.square().sum().item())
-    return {"max_weight_share": describe(max_shares), "effective_batch_size": describe(effective_sizes)}
+        squared_share_sum = proportions.square().sum().item()
+        effective_sizes.append(1.0 / squared_share_sum)
+    return {
+        "max_weight_share": describe(max_shares),
+        "effective_batch_size": describe(effective_sizes),
+    }
 
 
 def validate_dataset(folder):
     dataset = CompactDataset(folder)
     verify_alignment(dataset)
     settings = dataset.metadata["settings"]
-    training, validation, held_out = split_candidates(dataset, settings["val_ratio"], settings["seed"])
+    training, validation, held_out = split_candidates(
+        dataset, settings["val_ratio"], settings["seed"]
+    )
     lengths = []
     groups = set()
     validation_prompts = 0
@@ -67,11 +78,13 @@ def validate_dataset(folder):
     training_targets = measured[training.indices]
     ranks = torch.arange(len(measured)) % dataset.k
     # A trivial baseline estimates the mean target for each strong-model rank.
+    training_ranks = ranks[training.indices]
+    validation_ranks = ranks[validation.indices]
     rank_means = []
     for rank in range(dataset.k):
-        selected = training_targets[ranks[training.indices] == rank]
+        selected = training_targets[training_ranks == rank]
         rank_means.append(selected.double().mean().item())
-    predictions = np.array(rank_means)[ranks[validation.indices].numpy()]
+    predictions = np.array(rank_means)[validation_ranks.numpy()]
     baseline = rank_correlation(predictions, validation_targets.numpy())
     weights = weight_diagnostics(training_targets, settings)
     group_counts = {}
@@ -80,21 +93,31 @@ def validate_dataset(folder):
         group_counts[group] = group_counts.get(group, 0) + prompt["rows"]
 
     return {
-        "identity": dataset.identity, "collection": dataset.metadata,
+        "identity": dataset.identity,
+        "collection": dataset.metadata,
         "training_weight_diagnostics": weights,
-        "prompts": len(lengths), "steps": sum(lengths), "candidate_pairs": len(dataset),
-        "groups": len(groups), "group_sizes": group_counts,
-        "generation_lengths": lengths, "length_stats": describe(lengths),
+        "prompts": len(lengths),
+        "steps": sum(lengths),
+        "candidate_pairs": len(dataset),
+        "groups": len(groups),
+        "group_sizes": group_counts,
+        "generation_lengths": lengths,
+        "length_stats": describe(lengths),
         "at_step_cap": lengths.count(settings["max_steps"]),
         "eos_count": sum(record["eos"] for record in dataset.prompts),
-        "labels": describe(measured.numpy()), "top1_labels": describe(measured[::dataset.k].numpy()),
+        "labels": describe(measured.numpy()),
+        "top1_labels": describe(measured[:: dataset.k].numpy()),
         "training_labels": describe(training_targets.numpy()),
         "validation_labels": describe(validation_targets.numpy()),
-        "training_pairs": len(training), "validation_pairs": len(validation),
+        "training_pairs": len(training),
+        "validation_pairs": len(validation),
         "training_prompts": len(lengths) - validation_prompts,
-        "validation_prompts": validation_prompts, "validation_groups": held_out,
-        "rank_only_validation_rho": baseline, "mean_label_by_candidate_rank": rank_means,
-        "all_features_and_targets_aligned": True, "nonfinite_count": 0,
+        "validation_prompts": validation_prompts,
+        "validation_groups": held_out,
+        "rank_only_validation_rho": baseline,
+        "mean_label_by_candidate_rank": rank_means,
+        "all_features_and_targets_aligned": True,
+        "nonfinite_count": 0,
     }
 
 
@@ -104,7 +127,9 @@ def approved_dataset(folder, report):
     if report["identity"] != dataset.identity or not report["all_features_and_targets_aligned"]:
         raise ValueError("Validation receipt does not cover these exact inputs")
     settings = dataset.metadata["settings"]
-    training, validation, groups = split_candidates(dataset, settings["val_ratio"], settings["seed"])
+    training, validation, groups = split_candidates(
+        dataset, settings["val_ratio"], settings["seed"]
+    )
     if groups != report["validation_groups"] or len(training) != report["training_pairs"]:
         raise ValueError("Training and validation split differs from approved split")
     return dataset
@@ -115,7 +140,9 @@ def selected_diagnostics(dataset, checkpoint, report):
     """Recheck the saved winner on the same validation groups, without the LLM."""
     probe, metadata = load_checkpoint(checkpoint, "cpu")
     settings = dataset.metadata["settings"]
-    training, validation, groups = split_candidates(dataset, settings["val_ratio"], settings["seed"])
+    training, validation, groups = split_candidates(
+        dataset, settings["val_ratio"], settings["seed"]
+    )
     if groups != metadata["validation_groups"] or metadata["collection"] != settings:
         raise ValueError("Checkpoint does not match collection or split")
     predictions = []
@@ -160,9 +187,12 @@ def selected_diagnostics(dataset, checkpoint, report):
         warnings.append("Candidate rank baseline matches or exceeds Probe correlation")
     if report["validation_labels"]["above_3"] == 0:
         warnings.append("No validation targets above the risk threshold")
-    return {"validation_group_rho": group_rhos,
-            "selected_epoch": metadata["metrics"], "predictions": describe(predicted),
-            "reloaded_spearman": rho, "top1_spearman": rank_correlation(
-                predicted[::dataset.k], measured[::dataset.k]),
-            "selection": "maximize defined validation Spearman; lower Huber if all undefined",
-            "review_flags": warnings}
+    return {
+        "validation_group_rho": group_rhos,
+        "selected_epoch": metadata["metrics"],
+        "predictions": describe(predicted),
+        "reloaded_spearman": rho,
+        "top1_spearman": rank_correlation(predicted[:: dataset.k], measured[:: dataset.k]),
+        "selection": "maximize defined validation Spearman; lower Huber if all undefined",
+        "review_flags": warnings,
+    }

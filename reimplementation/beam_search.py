@@ -6,7 +6,6 @@ next-token distribution and attribution estimates for each active prefix.
 
 from dataclasses import dataclass
 import math
-from typing import Callable, Mapping, Tuple
 
 from .scoring import DecoderConfig, normalized_score, token_score
 
@@ -15,13 +14,10 @@ from .scoring import DecoderConfig, normalized_score, token_score
 class Beam:
     """One generated token sequence and its unnormalized cumulative score."""
 
-    tokens: Tuple[int, ...] = ()
+    tokens: tuple = ()
     score: float = 0.0
     finished: bool = False
 
-
-# Given generated token IDs, return {token_id: log_p}, {token_id: signal}.
-TokenProvider = Callable[[Tuple[int, ...]], Tuple[Mapping[int, float], Mapping[int, float]]]
 
 # 模型的词表中挑选概率最高的 K 个候选 Token
 def select_candidates(log_probs, k, blocked_tokens=()):
@@ -37,6 +33,7 @@ def select_candidates(log_probs, k, blocked_tokens=()):
         if token in blocked or log_probability == -math.inf:
             continue
         eligible.append(token)
+
     # Token ID breaks equal-probability ties deterministically.
     def ranking_key(token):
         return -log_probs[token], token
@@ -74,6 +71,7 @@ def select_beams(candidates, width):
     """Globally rank extensions by cumulative score and retain unique sequences."""
     if width < 1:
         raise ValueError("Beam width must be positive")
+
     def ranking_key(beam):
         return -beam.score, beam.tokens
 
@@ -97,6 +95,7 @@ def beam_step(beams, provider, eos_id, config=DecoderConfig(), min_length=1):
         if beam.finished:
             candidates.append(beam)
         else:
+            # Given generated token IDs, return {token_id: log_p}, {token_id: signal}.
             log_probs, signals = provider(beam.tokens)
             children = expand_beam(beam, log_probs, signals, eos_id, config, min_length)
             candidates.extend(children)
@@ -107,6 +106,7 @@ def best_beam(beams, config=DecoderConfig()):
     """Select a final sequence by length-normalized score (Eq. 10 variant)."""
     if not beams:
         raise ValueError("No beams available for final selection")
+
     def ranking_key(beam):
         length = len(beam.tokens)
         score = normalized_score(beam.score, length, config)

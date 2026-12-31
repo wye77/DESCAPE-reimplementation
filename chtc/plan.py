@@ -27,7 +27,7 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def initialize(folder, profile, reviewed, staging, expanded_gb, reuse=None):
+def initialize(folder, profile, reviewed, staging, expanded_gb, reuse=None, source_folder=None):
     """Freeze the experiment, scripts and independent Python code in a new run."""
     previous = None
     if expanded_gb < 1:
@@ -36,6 +36,10 @@ def initialize(folder, profile, reviewed, staging, expanded_gb, reuse=None):
         if not reviewed:
             raise ValueError("Require --reviewed RUN after human review of the 100-prompt results")
         previous = folder.parent / checked_name(reviewed)
+        if source_folder is not None:
+            previous = Path(source_folder)
+            if previous.name != reviewed:
+                raise ValueError("Incorrect reviewed run folder")
         if read(previous / "experiment.json")["num_samples"] != 100:
             raise ValueError("Expected the intermediate run ID")
         for name in ("trained.tar", "validation.json", "responses.json", "plan.json"):
@@ -93,7 +97,10 @@ def initialize(folder, profile, reviewed, staging, expanded_gb, reuse=None):
 def render(folder, stage, staging, only=None):
     """Produce a new submit file after checking prerequisites and previous outputs."""
     config = read(folder / "experiment.json")
-    if sha256(folder / "code.tar") != config["expected_code"] or sha256(folder / "run.sh") != config["wrapper_sha256"]:
+    if (
+        sha256(folder / "code.tar") != config["expected_code"]
+        or sha256(folder / "run.sh") != config["wrapper_sha256"]
+    ):
         raise ValueError("The frozen code or executable changed")
     if (folder / "table.ref").read_text().strip() != config["table_name"]:
         raise ValueError("Unexpected embedding table name")
@@ -165,8 +172,11 @@ def render(folder, stage, staging, only=None):
             raise FileExistsError(f"Refusing to overwrite {folder / name}")
 
     remaps.insert(0, "timing.json=$(stage)-$(idx)-$(Cluster).json")
+    resources = (folder / (stage + ".sub")).read_text()
+    if stage == "train" and config.get("checkpoint_interval"):
+        resources += "\ncheckpoint_exit_code = 85\ntransfer_checkpoint_files = resume.pt\n"
     lines = [
-        (folder / (stage + ".sub")).read_text(),
+        resources,
         "inputs = " + ", ".join(inputs),
         "outputs = " + ", ".join(outputs),
         "remaps = " + ";".join(remaps),
@@ -185,14 +195,16 @@ def render(folder, stage, staging, only=None):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("run")
-    parser.add_argument("stage", choices=["init", "prepare", "collect", "validate", "train", "generate"])
+    parser.add_argument(
+        "stage", choices=["init", "prepare", "collect", "validate", "train", "generate"]
+    )
     parser.add_argument("--profile", choices=["intermediate", "full"], default="intermediate")
     parser.add_argument("--reviewed", help="Completed 100-prompt run ID, after manual review only")
     parser.add_argument("--reuse", help="Reuse a prepared table from an earlier compatible run")
     parser.add_argument("--only", type=int, help="Collect one missing zero-based shard")
     parser.add_argument("--expanded-gb", type=int, default=20)
     args = parser.parse_args()
-    staging = Path("/staging/y/ywu887")
+    staging = Path("/staging/INITIAL/USERNAME")
     folder = Path("chtc/runs") / checked_name(args.run)
     if args.stage == "init":
         initialize(folder, args.profile, args.reviewed, staging, args.expanded_gb, args.reuse)

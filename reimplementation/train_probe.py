@@ -29,7 +29,8 @@ def split_candidates(dataset, validation_ratio=0.2, seed=42):
 
     generator = random.Random(seed)
     generator.shuffle(groups)
-    validation_count = max(1, int(len(groups) * validation_ratio))
+    requested_groups = int(len(groups) * validation_ratio)
+    validation_count = max(1, requested_groups)
     validation_groups = set(groups[:validation_count])
     training_ranges = []
     validation_ranges = []
@@ -69,7 +70,9 @@ def validate(probe, loader, device, delta=1.0):
 
     # Spearman is undefined if either vector has no rank variation.
     rho = None
-    if predicted.min() != predicted.max() and measured.min() != measured.max():
+    predictions_vary = predicted.min() != predicted.max()
+    targets_vary = measured.min() != measured.max()
+    if predictions_vary and targets_vary:
         rho = float(spearmanr(predicted.numpy(), measured.numpy()).statistic)
     return loss, rho
 
@@ -106,7 +109,7 @@ def save_checkpoint(path, probe, dataset, config, metrics, validation_groups):
     temporary.replace(path)
 
 
-def train(args, dataset=None):
+def train(args, dataset=None, restart_file=None, checkpoint_interval=0):
     """Run Appendix G training on candidate mini-batches; validation stays ordered."""
     if args.epochs < 1 or args.batch_size < 1 or args.lr <= 0:
         raise ValueError("Require positive epochs, batch size and learning rate")
@@ -120,8 +123,9 @@ def train(args, dataset=None):
     if dataset is None:
         dataset = CandidateDataset(args.dataset_path)
     training, validation, validation_groups = split_candidates(dataset, args.val_ratio, args.seed)
-    train_loader = DataLoader(training, batch_size=args.batch_size, shuffle=True,
-                              generator=shuffle_generator)
+    train_loader = DataLoader(
+        training, batch_size=args.batch_size, shuffle=True, generator=shuffle_generator
+    )
     validation_loader = DataLoader(validation, batch_size=args.batch_size, shuffle=False)
     probe = Probe(dataset.hidden_size, dropout=args.dropout).to(device)
     optimizer = torch.optim.AdamW(probe.parameters(), lr=args.lr)
@@ -139,9 +143,35 @@ def train(args, dataset=None):
     with (folder / "config.json").open("w", encoding="utf-8") as stream:
         json.dump(config, stream, indent=2)
 
+    first_epoch = 1
+    history = ""
     best_metrics = None
-    with (folder / "epochs.jsonl").open("w", encoding="utf-8") as log:
-        for epoch in range(1, args.epochs + 1):
+    if checkpoint_interval:
+        if device.type != "cpu" or checkpoint_interval < 1 or restart_file is None:
+            raise ValueError("Restart checkpoints require CPU training and a positive interval")
+        restart_file = Path(restart_file)
+        controls = config.copy()
+        controls.pop("checkpoint_dir")
+        if restart_file.exists():
+            state = torch.load(restart_file, map_location="cpu", weights_only=True)
+            if state["identity"] != dataset.identity or state["controls"] != controls:
+                raise ValueError("Resume checkpoint belongs to a different dataset or training run")
+            first_epoch = state["epoch"] + 1
+            history = state["history"]
+            if len(history.splitlines()) != first_epoch - 1 or first_epoch > args.epochs:
+                raise ValueError("Invalid resume epoch history")
+            probe.load_state_dict(state["probe"])
+            optimizer.load_state_dict(state["optimizer"])
+            best_metrics = state["best_metrics"]
+            (folder / "best.pt").write_bytes(state["best_file"])
+            shuffle_generator.set_state(state["shuffle_rng"])
+            torch.set_rng_state(state["torch_rng"])
+            random.setstate(state["python_rng"])
+
+    log_path = folder / "epochs.jsonl"
+    with log_path.open("w", encoding="utf-8") as log:
+        log.write(history)
+        for epoch in range(first_epoch, args.epochs + 1):
             total_loss = 0.0
             for features, targets in train_loader:
                 features = features.to(device)  # [batch_size,2D]
@@ -173,8 +203,29 @@ def train(args, dataset=None):
                     improved = rho > best_rho
             if improved:
                 best_metrics = metrics
-                save_checkpoint(folder / "best.pt", probe, dataset, config, metrics, validation_groups)
+                save_checkpoint(
+                    folder / "best.pt", probe, dataset, config, metrics, validation_groups
+                )
             save_checkpoint(folder / "last.pt", probe, dataset, config, metrics, validation_groups)
+            if checkpoint_interval and epoch < args.epochs and epoch % checkpoint_interval == 0:
+                # Resume at the next epoch, including the dropout and data shuffle streams.
+                state = {
+                    "identity": dataset.identity,
+                    "controls": controls,
+                    "epoch": epoch,
+                    "probe": probe.state_dict(),
+                    "optimizer": optimizer.state_dict(),
+                    "shuffle_rng": shuffle_generator.get_state(),
+                    "torch_rng": torch.get_rng_state(),
+                    "python_rng": random.getstate(),
+                    "best_metrics": best_metrics,
+                    "best_file": (folder / "best.pt").read_bytes(),
+                    "history": log_path.read_text(),
+                }
+                temporary = restart_file.with_suffix(".tmp")
+                torch.save(state, temporary)
+                temporary.replace(restart_file)
+                return None
     return best_metrics
 
 

@@ -1,0 +1,12 @@
+# Proposed Python 3.10 environment for the pinned official checkout.
+numpy==1.26.4
+openai==1.109.1
+tqdm==4.67.1
+torch==2.6.0
+transformers==4.52.4
+sentence-transformers==3.4.1
+sentencepiece==0.2.0
+spacy==3.7.5
+rank-bm25==0.2.2
+nltk==3.9.1
+gdown==5.2.0

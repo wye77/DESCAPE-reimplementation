@@ -160,7 +160,7 @@ class Decoder:
             output = next_token(self.model, input_ids, attention_mask)
 
         # Ignore unused padding rows when the output head exceeds tokenizer size.
-        log_probs = output.log_probs[:, :self.vocab_size]  # [1,V]
+        log_probs = output.log_probs[:, : self.vocab_size]  # [1,V]
         if log_probs.shape[1] != self.vocab_size or torch.isnan(log_probs).any():
             raise ValueError("Model returned incompatible or invalid next-token probabilities")
         token_ids, selected = top_candidates(log_probs, k, blocked)
@@ -179,8 +179,15 @@ class Decoder:
         return dict(zip(ids, log_probabilities)), dict(zip(ids, signals))
 
     @torch.inference_mode()
-    def generate(self, prompt, method="descape", config=DecoderConfig(),
-                 max_length=64, min_length=1, chat=False):
+    def generate(
+        self,
+        prompt,
+        method="descape",
+        config=DecoderConfig(),
+        max_length=64,
+        min_length=1,
+        chat=False,
+    ):
         """Generate a continuation. Length limits count new tokens, including EOS."""
         if method not in ("greedy", "beam", "descape"):
             raise ValueError("Choose greedy, beam or descape")
@@ -216,4 +223,6 @@ class Decoder:
             text_ids = token_ids[:-1]
         response = self.tokenizer.decode(text_ids, skip_special_tokens=True)
         final_score = normalized_score(winner.score, len(token_ids), config)
-        return GenerationResult(method, response, token_ids, winner.score, final_score, winner.finished)
+        return GenerationResult(
+            method, response, token_ids, winner.score, final_score, winner.finished
+        )

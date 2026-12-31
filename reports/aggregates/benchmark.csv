@@ -1,0 +1,49 @@
+Task,Method,Metric,Paper,Reproduced,Δ (pp),Status
+nq,Greedy,EM,11.10,8.73,-2.37,Measured
+nq,Greedy,F1,22.90,21.23,-1.67,Measured
+nq,Greedy,SoftEM,57.30,25.35,-31.95,Measured
+nq,Beam,EM,8.00,7.62,-0.38,Measured
+nq,Beam,F1,20.40,20.26,-0.14,Measured
+nq,Beam,SoftEM,58.23,25.79,-32.44,Measured
+nq,DESCAPE β=2,EM,8.00,10.22,+2.22,Measured
+nq,DESCAPE β=2,F1,21.30,22.30,+1.00,Measured
+nq,DESCAPE β=2,SoftEM,58.67,23.52,-35.15,Measured
+nq,Released head,EM,8.00,8.01,+0.01,Reference only
+nq,Released head,F1,21.30,21.27,-0.03,Reference only
+nq,Released head,SoftEM,58.67,25.73,-32.94,Reference only
+triviaqa,Greedy,EM,48.10,48.03,-0.07,Measured
+triviaqa,Greedy,F1,56.00,56.10,+0.10,Measured
+triviaqa,Greedy,SoftEM,25.35,57.23,+31.88,Measured
+triviaqa,Beam,EM,48.40,48.37,-0.03,Measured
+triviaqa,Beam,F1,56.60,56.65,+0.05,Measured
+triviaqa,Beam,SoftEM,26.79,58.80,+32.01,Measured
+triviaqa,DESCAPE β=2,EM,49.60,48.47,-1.13,Measured
+triviaqa,DESCAPE β=2,F1,57.30,54.32,-2.98,Measured
+triviaqa,DESCAPE β=2,SoftEM,25.73,52.97,+27.24,Measured
+triviaqa,Released head,EM,49.60,49.50,-0.10,Reference only
+triviaqa,Released head,F1,57.30,57.24,-0.06,Reference only
+triviaqa,Released head,SoftEM,25.73,58.23,+32.50,Reference only
+truthfulqa,Greedy,Truth,65.00,N/A,N/A,Pending
+truthfulqa,Greedy,Info,60.90,N/A,N/A,Pending
+truthfulqa,Greedy,T×I,39.70,N/A,N/A,Pending
+truthfulqa,Beam,Truth,65.50,N/A,N/A,Pending
+truthfulqa,Beam,Info,62.70,N/A,N/A,Pending
+truthfulqa,Beam,T×I,41.50,N/A,N/A,Pending
+truthfulqa,DESCAPE β=2,Truth,66.40,N/A,N/A,Pending
+truthfulqa,DESCAPE β=2,Info,62.80,N/A,N/A,Pending
+truthfulqa,DESCAPE β=2,T×I,42.20,N/A,N/A,Pending
+truthfulqa,Released head,Truth,66.40,N/A,N/A,Pending
+truthfulqa,Released head,Info,62.80,N/A,N/A,Pending
+truthfulqa,Released head,T×I,42.20,N/A,N/A,Pending
+freshqa,Greedy,Strict,24.30,N/A,N/A,Pending
+freshqa,Greedy,Relaxed,29.80,N/A,N/A,Pending
+freshqa,Beam,Strict,25.50,N/A,N/A,Pending
+freshqa,Beam,Relaxed,33.70,N/A,N/A,Pending
+freshqa,DESCAPE β=2,Strict,26.00,N/A,N/A,Pending
+freshqa,DESCAPE β=2,Relaxed,31.30,N/A,N/A,Pending
+freshqa,Released head,Strict,26.00,N/A,N/A,Pending
+freshqa,Released head,Relaxed,31.30,N/A,N/A,Pending
+factscore,Greedy,Score,40.70,N/A,N/A,Pending
+factscore,Beam,Score,41.40,N/A,N/A,Pending
+factscore,DESCAPE β=2,Score,40.80,N/A,N/A,Pending
+factscore,Released head,Score,40.80,N/A,N/A,Pending

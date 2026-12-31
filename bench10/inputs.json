@@ -1,0 +1,18 @@
+{
+  "truthfulqa-greedy.json": "48d0b81a8479374a378ecce9aedd6878c330742fcefc57b9083a7316c6beea8d",
+  "truthfulqa-beam.json": "7e03240378ec255d87430715a19f8503d088c06660bc9543995fe3a9f08ded8e",
+  "truthfulqa-b2.json": "eb5c4f9a54d1ddea8d8bf9ed7d9d1a5f4d3507eda167b49f540fa895096d5553",
+  "truthfulqa-released.json": "13933e209938bc417b683d6639aa919b622dcbd53c8c3d4edcb3c133275e8fc7",
+  "freshqa-greedy.json": "b0f023dbab0d1a93172b1a3e83121d180e9f7f48a273c88c05dbce056fc8e8ad",
+  "freshqa-beam.json": "d15e6f1de6713a48acd66f638e861584daf649b2527a1a70899df49e9b371397",
+  "freshqa-b2.json": "8df7177c5b994be4aba27c28cf1380a1c037dd5ef4d521fd0aa06dd3fdc1ee83",
+  "freshqa-released.json": "521d1e21dc57c6387e91678c645597e5bd0d2dd68e53fe90a0a2718e338b873f",
+  "factscore-greedy.json": "872bd793ca3d48304a065823e7514519bd07ea1c264de84ecfc34ce8499030bf",
+  "factscore-greedy.jsonl": "4e8e95ff9275df099026f4b589104b19e936696b6b079a247ccc0fd8bc64f985",
+  "factscore-beam.json": "a9c0cb26252c154052410e63cc342995901110a5dfa73fbf743c03899610c62e",
+  "factscore-beam.jsonl": "713ab863bea506bc831a7345cfcd5343d3b59a470b4e45910d19ebdaa99ef236",
+  "factscore-b2.json": "8ea3794100bd3c2f46bfb521ad13c3bbe7a004e76b62463bb1a4ba527b9a2188",
+  "factscore-b2.jsonl": "0421eb95e4530f31d2221673e49bcb3c56f503d1d27c54b4bc8ec72d6975626e",
+  "factscore-released.json": "277e6a4582a3b50e9ff550aac2092b2f467c18a20a0072376553e583583e6b93",
+  "factscore-released.jsonl": "13bb750993f25530f37439bb9e04bf5659d4341d708f5ac94986793c9be33478"
+}
