@@ -53,8 +53,10 @@ def transport(module, client):
     module.call_ChatGPT = judge
 
 
-def resources(rows):
+def resources(rows, pilot=None):
     db = DATA / (WIKI + ".db")
+    if pilot in (1, 2) and (DATA / "pilot-2" / db.name).exists():
+        db = DATA / "pilot-2" / db.name
     demos = DATA / "demos/demons.json"
     for path in (db, demos):
         if not path.is_file():
@@ -72,10 +74,11 @@ def resources(rows):
                 raise ValueError("Missing or duplicate title: " + title)
     finally:
         connection.close()
+    return db
 
 
-def prepare(rows, cache):
-    resources(rows)
+def prepare(rows, cache, pilot=None):
+    db = resources(rows, pilot)
     official, lm = import_scorer()
     import nltk
     import spacy
@@ -89,9 +92,9 @@ def prepare(rows, cache):
         cache_dir=str(cache),
         abstain_detection_type=None,
     )
-    scorer.register_knowledge_source()
+    scorer.register_knowledge_source(db_path=str(db))
     retrieval = scorer.retrieval[WIKI]
-    if torch.cuda.is_available():
+    if not pilot and torch.cuda.is_available():
         retrieval.load_encoder()
         device = "cuda"
     else:

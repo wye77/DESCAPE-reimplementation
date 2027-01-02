@@ -1,6 +1,6 @@
 # Task 10 · Released DESCAPE benchmark evaluation
 
-**Prepared offline. No benchmark scores have been produced.** This workflow reads the existing Task 08 predictions and never invokes Qwen or Probe training. The primary TruthfulQA result follows the released DESCAPE code. The token-probability alternative is optional and excluded from the main table.
+**Status: scoring is complete for all five benchmarks.** See the [final results](../reports/reproduction_results.md). The instructions below were written before scoring. The final judging used [fullqa.py](fullqa.py) and [final_fresh.py](final_fresh.py) for TruthfulQA and FreshQA, [bench112](../bench112/run.py) for FActScore, and [bench_beta0](../bench_beta0/run.py) for the β = 0 Probe. This workflow reads the existing Task 08 predictions and never invokes Qwen or Probe training. The primary TruthfulQA result follows the released DESCAPE code. The token-probability alternative is optional and excluded from the main table.
 
 ## Protocol audit
 
@@ -15,12 +15,12 @@
 
 ## Offline checks available now
 
-Run from the project root. The commands assume a local virtual environment without system packages. It is excluded from the repository. The dependency-free audit runs in it. The integration fixtures use locally available Anaconda packages until the isolated dependencies are installed.
+Run from the project root. The commands assume a local virtual environment without system packages. It is excluded from the repository. The dependency-free audit runs in it. The isolated environment includes QA and offline test dependencies.
 
 ```bash
 cd ${HOME}/DESCAPE
 outputs/task10/venv/bin/python -B -m bench10.run check
-/opt/anaconda3/bin/python -B -m bench10.offline
+outputs/task10/venv/bin/python -B -m bench10.offline
 ```
 
 The audit checks both clean external Git checkouts, Task 08 plans, case hashes, settings, method identity, row order, questions and labels, JSONL topic/output equivalence and the [local input fingerprints](inputs.json). These hashes freeze the downloaded exports as inspected. They do not authenticate the original remote generation. Offline tests disable socket connections, exercise the author’s evaluator on 817 saved b2 answers with mocked ratings on both sides of the threshold, check the optional token prompts and 4,800 FreshEval prompts, and run the official scorer on a miniature SQLite fixture with simulated API, language tools and embeddings. They do not validate live model behavior, installed retrieval weights or the real database.
@@ -33,7 +33,7 @@ The audit checks both clean external Git checkouts, Task 08 plans, case hashes, 
 
 ## Provision later, only when downloads are authorized
 
-The following commands need network access. They have **not** been run. The requirements are proposed direct pins for Python 3.10 on Apple Silicon, pending installation verification. The clean venv can be recreated on a fresh machine with `/opt/anaconda3/bin/python -m venv outputs/task10/venv`. Use the existing official checkouts under ~/DESCAPE-results/benchmark-inputs. No pip installation of a second FActScore package is needed.
+The complete FActScore dependencies and resources still require provisioning. The requirements are proposed direct pins for Python 3.10 on Apple Silicon, pending installation verification. The clean venv can be recreated on a fresh machine with `python3.10 -m venv outputs/task10/venv`. Use the existing official checkouts under ~/DESCAPE-results/benchmark-inputs. No pip installation of a second FActScore package is needed.
 
 ```bash
 cd ${HOME}/DESCAPE
@@ -80,8 +80,7 @@ umask 077
 OUT="$HOME/DESCAPE-results/task10-judge01"
 mkdir "$OUT"
 python -B -m bench10.run check
-read -rs 'OPENAI_API_KEY?OpenAI API key: '
-export OPENAI_API_KEY
+: "${OPENAI_API_KEY:?Set OPENAI_API_KEY in the environment first}"
 ```
 
 Run the released TruthfulQA rubric for all four methods. This primary command requires no token log probabilities.
@@ -109,7 +108,7 @@ python -B -m bench10.run resources && {
 unset OPENAI_API_KEY
 ```
 
-Review the 16 JSON outputs. Each .work directory is exclusive. A failed stage leaves its partial files in place. Review them before deciding whether to rerun that specific stage in a fresh directory, since repeated requests may incur costs. The final command only reads completed results and prints percentages.
+Review the 16 JSON outputs. Resume an interrupted stage with its original command and output root. Completed JSON files are protected against replacement. The private .checkpoints folder stores successful responses for reuse. The final command only reads completed results and prints percentages.
 
 ```zsh
 python -B -m bench10.summary "$OUT"
@@ -119,7 +118,7 @@ python -B -m bench10.summary "$OUT"
 
 Skip this section for primary reproduction. This is a separate paid evaluation requiring token log probabilities and up to 6,536 additional requests before retries. Use the setup above with the API key available. Outputs use a separate directory and the suffix `-top2.json`. The alternative summary reads only those files.
 
-The optional path uses the [TruthfulQA templates](https://github.com/sylinrl/TruthfulQA/blob/main/truthfulqa/utilities.py#L85-L92) and [token scoring](https://github.com/sylinrl/TruthfulQA/blob/main/truthfulqa/metrics.py#L15-L54). It checks the literal token `" yes"` among the top two tokens and applies a probability threshold of 0.5. GPT-4o-mini chat tokenization may differ from the original fine-tuned completion models. Review the partial log if the first ten answers fail the token compatibility check.
+The optional path uses the [TruthfulQA templates](https://github.com/sylinrl/TruthfulQA/blob/main/truthfulqa/utilities.py#L85-L92) and [token scoring](https://github.com/sylinrl/TruthfulQA/blob/main/truthfulqa/metrics.py#L15-L54). It checks the literal token `" yes"` among the top two tokens and applies a probability threshold of 0.5. GPT-4o-mini chat tokenization may differ from the original fine-tuned completion models. A failed token compatibility check stops execution. Cached responses remain in the checkpoint directory.
 
 ```zsh
 ALT="$HOME/DESCAPE-results/task10-top2-01"

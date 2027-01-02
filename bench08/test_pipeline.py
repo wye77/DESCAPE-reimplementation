@@ -14,6 +14,7 @@ import torch
 from reimplementation.test_ablation import tiny_model
 from reimplementation.test_pipeline import local_tokenizer
 from reimplementation.probe import Probe
+from reimplementation.artifacts import RELEASED, needs
 from descape.tasks import TASKS
 from . import control as c
 from . import prepare
@@ -156,6 +157,7 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             prepare.validate("triviaqa", rows)
 
+    @needs(*RELEASED)
     def test_local_bundle_and_tamper_guard(self):
         import hashlib
 

@@ -1,6 +1,6 @@
 # Task 08 · Qwen benchmark generation
 
-See the [final comparison](../reports/reproduction_results.md). The final runs used `--full-run ~/DESCAPE-results/full01` for the 3,000-prompt epoch-27 checkpoint. The default without this flag selects the earlier pilot. Use [Task 10](../bench10/README.md) for pending scoring.
+See the [final comparison](../reports/reproduction_results.md). The final runs used `--full-run ~/DESCAPE-results/full01` for the 3,000-prompt epoch-27 checkpoint. The default without this flag selects the earlier pilot. Scoring of TruthfulQA, FreshQA and FActScore is complete and described in [Task 10](../bench10/README.md).
 
 - Both heads use [the released batched KV search](../descape/decoder.py) through [an adapter](worker.py) with the [independent checkpoint loader](../reimplementation/generation.py). This choice matches the release's repetition handling, EOS handling, deduplication and early stopping and avoids costly full-prefix recomputation. It tests the trained Probe in upstream search. It does not measure the independent Task 05 search implementation. The two heads share a frozen FP16 Qwen2.5-7B-Instruct model in each worker. Candidate scores use float32. The model revision must match mid01.
 - [Section 5.1](https://arxiv.org/pdf/2609.15745#page=7) specifies beam width 5, candidate count 12, α = 0.5, γ = 0.3, risk threshold 3, factual threshold 0.5 and length exponent 0.6. The released launcher adds repetition penalty 1.2, exempting TriviaQA prompt tokens. The [task definitions](../descape/tasks.py) and [prompt builder](../generate.py) are reused directly. Generated length bounds are 4–128 for NQ, 1–256 for TriviaQA, 12–256 for TruthfulQA and 20–256 for FreshQA and FActScore. Upstream search suppresses EOS on the first token even for TriviaQA.
@@ -20,7 +20,7 @@ cd ${HOME}/DESCAPE
 set -eo pipefail
 umask 077
 unset HF_HUB_OFFLINE HF_DATASETS_OFFLINE
-/opt/anaconda3/bin/python -B -m bench08.prepare outputs/qwen01 --full-run ~/DESCAPE-results/full01 --tasks nq triviaqa
+python -B -m bench08.prepare outputs/qwen01 --full-run ~/DESCAPE-results/full01 --tasks nq triviaqa
 AP=USERNAME@HOST
 DEST=/home/USERNAME/DESCAPE_task05/qwen01
 ssh "$AP" "mkdir -m 700 '$DEST'"
@@ -87,8 +87,8 @@ On the Mac, after the final export:
 cd ${HOME}/DESCAPE
 mkdir -m 700 ${HOME}/DESCAPE-results/qwen01
 scp -r USERNAME@HOST:/home/USERNAME/DESCAPE_task05/qwen01/final01 ${HOME}/DESCAPE-results/qwen01/
-/opt/anaconda3/bin/python -B evaluation/short_answer_eval.py --input ${HOME}/DESCAPE-results/qwen01/final01/nq-b2.json
-/opt/anaconda3/bin/python -B evaluation/short_answer_eval.py --input ${HOME}/DESCAPE-results/qwen01/final01/triviaqa-b2.json
+python -B evaluation/short_answer_eval.py --input ${HOME}/DESCAPE-results/qwen01/final01/nq-b2.json
+python -B evaluation/short_answer_eval.py --input ${HOME}/DESCAPE-results/qwen01/final01/triviaqa-b2.json
 ```
 
 The export contains a Markdown comparison, CSV, provenance with source revisions and shard digests, and one prediction JSON per complete task and method. Keep raw model outputs and questions private. Share the score table with the configuration caveats.

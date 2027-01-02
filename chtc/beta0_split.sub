@@ -1,0 +1,18 @@
+universe = container
+container_image = docker://pytorch/pytorch:2.11.0-cuda12.8-cudnn9-devel
+executable = beta0_split.sh
+arguments = $(digest)
+request_cpus = 8
+request_memory = 24GB
+request_disk = 28GB
+requirements = (HasCHTCStaging == true)
+should_transfer_files = YES
+when_to_transfer_output = ON_SUCCESS
+success_exit_code = 0
+transfer_input_files = beta0-code.tar, $(features)
+transfer_output_files = result.tar
+transfer_output_remaps = "result.tar=beta0-split-$(Cluster).tar"
+output = train-$(Cluster).out
+error = train-$(Cluster).err
+log = train-$(Cluster).log
+queue 1

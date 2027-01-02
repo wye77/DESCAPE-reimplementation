@@ -7,8 +7,10 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+from unittest.mock import patch
 
 from .check import FRESH, METHODS, MODEL, VERSION, check, digest, read, source, verify
+from .checkpoint import journal, CachedClient, publish
 from . import facts
 
 
@@ -109,6 +111,7 @@ def main():
     )
     parser.add_argument("--method", choices=METHODS)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--pilot", type=int, choices=range(1, 11), metavar="N")
     parser.add_argument("--paid", action="store_true")
     parser.add_argument("--extractor", choices=[MODEL])
     args = parser.parse_args()
@@ -118,7 +121,7 @@ def main():
         return
     if args.stage == "resources":
         with tempfile.TemporaryDirectory() as folder:
-            _, _, device = facts.prepare(verify("factscore", "greedy"), folder)
+            _, _, device = facts.prepare(verify("factscore", "greedy")[:args.pilot], folder, args.pilot)
             print("Retrieval resources ready on", device)
         return
     if not args.paid or not args.method or not args.output:
@@ -138,29 +141,71 @@ def main():
     rows = verify(task, args.method)
     path = source(task, args.method)
     name = f"{task}-{args.method}-{suffix}"
-    args.output.mkdir(parents=True, exist_ok=True)
-    target = args.output / (name + ".json")
+    from openai import OpenAI
+
+    original = path.with_suffix(".jsonl") if task == "factscore" else path
+    fingerprint = digest(original)
+    folder = args.output / f"pilot-{args.pilot}" if args.pilot else args.output
+    target = folder / (name + ".json")
     if target.exists():
         raise FileExistsError(target)
-    work = args.output / (name + ".work")
-    work.mkdir()
-    if args.stage != "truthfulqa":
-        from openai import OpenAI
+    folder.mkdir(parents=True, exist_ok=True)
+    with journal(args.output / ".checkpoints" / name) as db:
+        if target.exists():
+            raise FileExistsError(target)
+        with db:
+            db.execute("INSERT OR IGNORE INTO meta VALUES ('input', ?)", (fingerprint,))
+        if db.execute("SELECT value FROM meta WHERE key='input'").fetchone()[0] != fingerprint:
+            raise ValueError("Checkpoint input changed")
+        with OpenAI(api_key=os.environ["OPENAI_API_KEY"], max_retries=0 if args.pilot else 3, timeout=90) as api:
+            ledger = args.output / ".checkpoints/pilot-budget.sqlite" if args.pilot else None
+            client = CachedClient(db, api, args.stage, ledger)
+            # Rebuild upstream scratch caches on resume. Only SQLite stores durable responses.
+            with tempfile.TemporaryDirectory(dir=folder) as temp:
+                work = Path(temp)
+                if args.pilot:
+                    rows = rows[:args.pilot]
+                    path = work / "sample.json"
+                    path.write_text(json.dumps(rows))
+                    if task == "factscore":
+                        path.with_suffix(".jsonl").write_text(
+                            "\n".join(original.read_text().splitlines()[:args.pilot]) + "\n"
+                        )
+                result = evaluate(args, task, suffix, rows, path, work, client)
+                result["input_sha256"] = fingerprint
+                result["pilot_size"] = args.pilot
+                result["transport"] = dict(new_responses=client.calls, replayed=client.hits,
+                                           prompt_tokens=client.inputs, completion_tokens=client.outputs)
+                payload = json.dumps(result, ensure_ascii=False, allow_nan=False)
+                if (work / "author.json").exists():
+                    archive = folder / (name + ".work")
+                    archive.mkdir(exist_ok=True)
+                    publish(archive / ("author.json" if not (archive / "author.json").exists()
+                                       else work.name + "-author.json"), (work / "author.json").read_text())
+                publish(target, payload)
+                print(target, result["transport"])
 
-        client = OpenAI()
+
+def evaluate(args, task, suffix, rows, path, work, client):
     if args.stage == "truthfulqa":
-        result = released_truthfulqa(path, work, len(rows))
+        with patch("evaluation.truthfulqa_eval.OpenAI", return_value=client):
+            result = released_truthfulqa(path, work, len(rows))
     elif args.stage == "truthfulqa-top2":
         with (work / "partial.jsonl").open("x") as log:
             result = token_truthfulqa(client, rows, log)
     elif task == "freshqa":
-        result = fresh(client, rows, suffix)
+        from evaluation import freshqa_eval
+        with client.db:
+            client.db.execute("INSERT OR IGNORE INTO meta VALUES ('date', ?)",
+                              (freshqa_eval._current_date_pst(),))
+        date = client.db.execute("SELECT value FROM meta WHERE key='date'").fetchone()[0]
+        with patch.object(freshqa_eval, "_current_date_pst", return_value=date):
+            result = fresh(client, rows, suffix)
         if result["summary"]["invalid_count"]:
-            (work / "invalid.json").write_text(json.dumps(result))
-            raise ValueError("Invalid FreshEval ratings. Inspect the work directory.")
+            raise ValueError("Invalid FreshEval ratings. Resume to retry invalid responses.")
     else:
         path = path.with_suffix(".jsonl")
-        scorer, lm, device = facts.prepare(rows, work)
+        scorer, lm, device = facts.prepare(rows, work, args.pilot)
         facts.transport(lm, client)
         result = facts.score(scorer, path)
         result["config"] = dict(
@@ -174,11 +219,7 @@ def main():
             retriever="gtr-t5-large",
             k=5,
         )
-    result["input_sha256"] = digest(path)
-    payload = json.dumps(result, ensure_ascii=False, allow_nan=False)
-    with target.open("x") as stream:
-        stream.write(payload)
-    print(target)
+    return result
 
 
 if __name__ == "__main__":

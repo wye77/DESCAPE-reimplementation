@@ -1,5 +1,7 @@
 # Task 06.4 — Controlled loss ablation on mid01
 
+> **Historical:** this experiment has been completed. Results are in the [β ablation report](../reports/reproduction_report.md). The instructions below are kept as written before the run.
+
 Exploratory diagnostics on a reused validation split. The training comparison
 uses 40,480 training pairs and 9,380 held-out pairs from the original 100
 prompts. These comparisons cannot establish final benchmark performance.
@@ -51,8 +53,8 @@ before interpreting ablations.
 ```bash
 cd ${HOME}/DESCAPE
 bash -n task064/run.sh
-CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 OMP_NUM_THREADS=2 /opt/anaconda3/bin/python -B -m unittest task064.test_experiment -v
-CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false OMP_NUM_THREADS=2 /opt/anaconda3/bin/python -B -m unittest discover -s . -t .
+CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 OMP_NUM_THREADS=2 python -B -m unittest task064.test_experiment -v
+CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false OMP_NUM_THREADS=2 python -B -m unittest discover -s . -t .
 ```
 
 The synthetic test uses four tiny shards, 11 epochs and five conditions.

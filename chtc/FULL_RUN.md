@@ -154,14 +154,14 @@ scp "$AP:$SRC/trained.tar" "$AP:$SRC/validation.json" "$AP:$SRC/projection.json"
 Choose **one** preparation command. If the original Task 08 questions and baseline predictions already exist, keep their exact order and generate only the new β=2 predictions:
 
 ```bash
-/opt/anaconda3/bin/python -B -m bench08.prepare outputs/qwenfull01 --full-run "$LOCAL" --reuse-cases outputs/qwen01 --only-primary
+python -B -m bench08.prepare outputs/qwenfull01 --full-run "$LOCAL" --reuse-cases outputs/qwen01 --only-primary
 ```
 
 Omit `--only-primary` if the earlier bundle has questions but its baselines have not run. If there is no original question bundle, this alternative streams public validation data on the Mac and includes the baselines and released reference:
 
 ```bash
 unset HF_HUB_OFFLINE HF_DATASETS_OFFLINE
-/opt/anaconda3/bin/python -B -m bench08.prepare outputs/qwenfull01 --full-run "$LOCAL" --tasks nq triviaqa
+python -B -m bench08.prepare outputs/qwenfull01 --full-run "$LOCAL" --tasks nq triviaqa
 ```
 
 Deploy the chosen bundle into a new directory:

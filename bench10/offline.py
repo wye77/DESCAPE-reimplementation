@@ -59,6 +59,69 @@ class Offline(unittest.TestCase):
             )
             self.assertEqual(arg.kwargs["top_logprobs"], 2)
 
+    def test_pilot_and_resume(self):
+        from openai.types.chat import ChatCompletion
+
+        def reply(text):
+            return ChatCompletion(id="offline", created=0, model=MODEL, object="chat.completion",
+                                  choices=[dict(index=0, finish_reason="stop",
+                                                message=dict(role="assistant", content=text))])
+
+        with tempfile.TemporaryDirectory() as tmp, patch("openai.OpenAI") as api, patch.object(
+            sys, "prefix", "offline"
+        ), patch.dict(os.environ, OPENAI_API_KEY="offline"), patch("sys.stdout", io.StringIO()), patch(
+            "sys.stderr", io.StringIO()
+        ), patch.object(run, "check"):
+            call = api.return_value.__enter__.return_value.chat.completions.create
+            args = ["run", "truthfulqa", "--method", "greedy", "--output", tmp, "--paid", "--pilot", "2"]
+            target = Path(tmp) / "pilot-2/truthfulqa-greedy-judge.json"
+            with patch.object(sys, "argv", args):
+                call.side_effect = [reply("4"), RuntimeError("sensitive"), reply("3"), reply("5"), reply("4")]
+                with self.assertRaises(SystemExit) as error:
+                    run.main()
+                self.assertNotIn("sensitive", str(error.exception))
+                self.assertFalse(target.exists())
+                run.main()
+                result = json.loads(target.read_text())
+                self.assertEqual(result["transport"], dict(new_responses=3, replayed=1, prompt_tokens=0, completion_tokens=0))
+                self.assertEqual(len(result["results"]), 2)
+                with self.assertRaises(FileExistsError):
+                    run.main()
+                with self.assertRaises(ValueError):
+                    summary.summarize(target.parent, "greedy", "truthfulqa", "judge")
+            for stage in ("strict", "relaxed"):
+                args[1] = stage
+                call.side_effect = [reply("invalid"), reply("Evaluation: Correct"), reply("Evaluation: Incorrect")]
+                with patch.object(sys, "argv", args):
+                    run.main()
+                    path = target.parent / f"freshqa-greedy-{stage}.json"
+                    self.assertEqual(json.loads(path.read_text())["summary"]["invalid_count"], 0)
+                with patch.object(sys, "argv", args[:-1] + ["1"]):
+                    call.side_effect = AssertionError("cache miss")
+                    run.main()
+                    result = json.loads((Path(tmp) / "pilot-1" / path.name).read_text())
+                    self.assertEqual(result["transport"]["replayed"], 1)
+
+    def test_shared_budget(self):
+        from .budget import capped_request, LIMIT
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "pilot.sqlite"
+            args = dict(model=MODEL, messages=[dict(role="user", content="abc")], max_tokens=5)
+            create = Mock(return_value=SimpleNamespace(model=MODEL,
+                          usage=SimpleNamespace(prompt_tokens=10, completion_tokens=2)))
+            capped_request(path, create, args)
+            create.side_effect = TimeoutError()
+            with self.assertRaises(TimeoutError):
+                capped_request(path, create, args)
+            with sqlite3.connect(path) as db:
+                amounts = db.execute("SELECT amount FROM attempts ORDER BY id").fetchall()
+                self.assertEqual(amounts, [(2700,), (323 * 150 + 5 * 600,)])
+                db.execute("INSERT INTO attempts(amount) VALUES (?)", (LIMIT - sum(a[0] for a in amounts),))
+            with self.assertRaises(SystemExit):
+                capped_request(path, create, args)
+            self.assertEqual(create.call_count, 2)
+
     def test_guard(self):
         for stage in ("strict", "relaxed", "factscore", "truthfulqa", "truthfulqa-top2"):
             with patch.object(sys, "argv", ["run", stage]), patch.object(run, "check"), patch(
@@ -150,7 +213,7 @@ class Offline(unittest.TestCase):
         bm.BM25Okapi.return_value.get_top_n.return_value = ["Example 7."]
         spacy = Mock()
         spacy.load.return_value.return_value.ents = []
-        with patch.dict(sys.modules, {"spacy": spacy, "rank_bm25": bm}), patch.object(
+        with patch.dict(sys.modules, {"spacy": spacy, "rank_bm25": bm, "factscore.clm": Mock(), "factscore.npm": Mock()}), patch.object(
             tokenize, "sent_tokenize", side_effect=lambda text: [text]
         ):
             official, lm = facts.import_scorer()

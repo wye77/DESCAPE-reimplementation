@@ -22,8 +22,8 @@ The original run used **outputs/task09**. This local bundle is excluded from the
 ```bash
 cd ${HOME}/DESCAPE
 export HF_HUB_OFFLINE=1 CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=2
-/opt/anaconda3/bin/python -B -m unittest bench09.test_ablation
-/opt/anaconda3/bin/python -B -m bench09.prepare outputs/task09_rebuild \
+python -B -m unittest bench09.test_ablation
+python -B -m bench09.prepare outputs/task09_rebuild \
   --source outputs/qwenfull01 --training ~/DESCAPE-results/full01 \
   --exports ~/DESCAPE-results/qwenfull01/final01 --preview outputs/task09_preview_rebuild
 ```
@@ -37,7 +37,7 @@ cd ${HOME}/DESCAPE
 RAW=${HOME}/DESCAPE-results/task09_input/results
 mkdir -p ${HOME}/DESCAPE-results/task09_input
 mkdir "$RAW" && scp 'USERNAME@HOST:/home/USERNAME/DESCAPE_task05/qwenfull01/results/*.json' "$RAW/" &&
-HF_HUB_OFFLINE=1 /opt/anaconda3/bin/python -B -m bench09.prepare outputs/task09_reuse --raw "$RAW"
+HF_HUB_OFFLINE=1 python -B -m bench09.prepare outputs/task09_reuse --raw "$RAW"
 ```
 
 ## Upload from the Mac

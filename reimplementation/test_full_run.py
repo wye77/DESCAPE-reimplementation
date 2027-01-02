@@ -20,6 +20,7 @@ from .ablation import LayerSpan
 from .cached_collection import collect_cached_prompt
 from .compact import read_json, write_json, write_shard, CompactDataset
 from .probe import Probe
+from .artifacts import RELEASED, needs
 from .probe_dataset import collect_prompt
 from .test_ablation import tiny_model
 from .test_pipeline import local_tokenizer
@@ -176,6 +177,7 @@ class FullRunTests(unittest.TestCase):
         self.assertIn("transfer_checkpoint_files = resume.pt", submit)
         self.assertNotIn("descape_inputs.tar", submit)
 
+    @needs(*RELEASED)
     def test_full_benchmark_handoff_and_primary_only(self):
         self.settings.update(run="test", model_revision="fixture", archive_bytes=1)
         settings = self.settings

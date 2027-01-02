@@ -1,5 +1,7 @@
 # DESCAPE Probe reproduction and controlled loss ablation
 
+> **Later result:** this report covers the early 100-prompt pilot. With 3,000 prompts and the official split, β = 0 reaches a validation Spearman of 0.726, against 0.060 for β = 2. See the [independent audit, §9](independent_audit/README.md#9-result-of-the-β--0-experiment) and the [final comparison](DESCAPE_comparison.pdf). The numbers below are unchanged.
+
 **Research progress report · 29 December 2026 · Qwen2.5-7B-Instruct · Dolly-15k**  
 Source collection `mid01` · CPU replay and paired training `loss01` · Exploratory validation results
 
@@ -147,7 +149,7 @@ The local audit used the downloaded `task064/loss01/` directory read-only. [Audi
 Run from the repository root with the local project environment. The following command regenerates the audit JSON, epoch CSV and figures in this report directory. It performs no training and writes no checkpoints.
 
 ```bash
-MPLCONFIGDIR=/tmp/descape07-mpl /opt/anaconda3/bin/python -B -m reports.audit ${HOME}/DESCAPE-results/task064/loss01
+python -B -m reports.audit ${HOME}/DESCAPE-results/task064/loss01
 ```
 
 [Audit script](audit.py) · [Figure and table script](plots.py) · [Experiment protocol](../task064/README.md) · [Consolidated results](reproduction_results.md)

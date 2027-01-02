@@ -1,10 +1,10 @@
 # DESCAPE reproduction results
 
-**Qwen2.5-7B-Instruct · 31 December 2026**
+**Qwen2.5-7B-Instruct · updated 1 January 2027** · [Final comparison, PDF](DESCAPE_comparison.pdf) · [HTML](DESCAPE_comparison.html) · [Independent audit](independent_audit/README.md)
 
-Across NQ and TriviaQA, the authors’ released Probe reproduced all four published DESCAPE EM and F1 scores within 0.10 percentage points. Our trained Probe exceeded the paper’s NQ F1 by 1.00 point and fell short on TriviaQA by 2.98 points. SoftEM diverged substantially for every method. Three benchmarks still await scoring.
+Across NQ and TriviaQA, the authors’ released Probe reproduced all four published DESCAPE EM and F1 scores within 0.10 percentage points. Our grouped-split β = 2 Probe exceeded the paper’s NQ F1 by 1.00 point and fell short on TriviaQA by 2.98 points. A later Probe, trained with the official split and β = 0, is within 1.10 points of the released Probe on all twelve metrics. SoftEM diverged substantially for every method, probably because the paper’s two SoftEM columns are swapped. All five benchmarks are now scored.
 
-This is a partial reproduction of [Look Before You Leap](https://arxiv.org/abs/2609.15745). It covers one base model, two standard baselines and two Probe checkpoints in the [authors’ decoder](../descape/decoder.py). It does not evaluate the independent decoder or the paper’s other models and baselines.
+This is a partial reproduction of [Look Before You Leap](https://arxiv.org/abs/2609.15745). It covers one base model, two standard baselines and three Probe checkpoints in the [authors’ decoder](../descape/decoder.py). It does not evaluate the independent decoder or the paper’s other models and baselines.
 
 ## Table 1. Probe training results
 
@@ -29,40 +29,45 @@ The [earlier controlled experiment](reproduction_report.md) reused the 100-promp
 | 1 | 0.1376 | -0.0047 | 10.509 | +10.489 | 100.00 | 11 | 0.1376 |
 | 2 | 0.1405 | -0.0438 | 11.054 | +11.038 | 100.00 | 11 | 0.1405 |
 
-Ordinary Huber (β = 0) had the highest pooled ρ at epoch 11 but detected only 72 of 1,113 risky candidates. The other β values were diagnostic only. All subsequent trained-Probe results use full01 at β = 2.
+Ordinary Huber (β = 0) had the highest pooled ρ at epoch 11 but detected only 72 of 1,113 risky candidates. The other β values were diagnostic only. The grouped β = 2 and ablation results below use full01 at β = 2. The later full-data comparison of β = 2 and β = 0 on the same official split is in [Table 3 of the final report](DESCAPE_comparison.pdf) and [§9 of the audit](independent_audit/README.md#9-result-of-the-β--0-experiment).
 
 ## Table 3. Main benchmark comparison
 
-**Base model for every row is Qwen2.5-7B-Instruct.** Each method generated 8,527 answers, for 34,108 total. Sample sizes refer to the full local evaluation sets per method. NQ uses the complete Open validation split. TriviaQA uses 3,000 validation examples sampled with seed 42. Dataset revisions, sample membership and baseline generation defaults may differ from the paper.
+**Base model for every row is Qwen2.5-7B-Instruct.** Each method generated 8,527 answers, for 42,635 total. Sample sizes refer to the full local evaluation sets per method. NQ uses the complete Open validation split. TriviaQA uses 3,000 validation examples sampled with seed 42. Dataset revisions, sample membership and baseline generation defaults may differ from the paper.
 
-Paper percentages follow [Table 1](https://arxiv.org/pdf/2609.15745#page=6) and [Table 12](https://arxiv.org/pdf/2609.15745#page=17). Each cell follows the listed metric order. Δ = reproduced − paper in percentage points. Both DESCAPE rows use the same published comparator. **Trained** means our epoch-27 Probe and **released** means the authors’ Qwen checkpoint. Both use beam width 5, 12 candidates per beam, α = 0.5 and γ = 0.3. Standard beam search uses width 5.
+Paper percentages follow [Table 1](https://arxiv.org/pdf/2609.15745#page=6) and [Table 12](https://arxiv.org/pdf/2609.15745#page=17). Each cell follows the listed metric order. Δ = reproduced − paper in percentage points. All three DESCAPE rows use the same published comparator. **Grouped β = 2** means our epoch-27 Probe (called “trained” in Tables 4 and 5), **released** means the authors’ Qwen checkpoint, and **official β = 0** means our epoch-30 Probe trained on the official candidate split. Grouped β = 2 and official β = 0 differ in training split as well as β, so their difference is not the effect of β alone. All three use beam width 5, 12 candidates per beam, α = 0.5 and γ = 0.3. Standard beam search uses width 5.
 
 | Dataset | n | Method | Metrics | Paper (%) | Reproduced (%) | Δ (pp) |
 |---|---:|---|---|---:|---:|---:|
 | NQ | 3,610 | Greedy | EM / F1 / SoftEM | 11.10 / 22.90 / 57.30 | 8.73 / 21.23 / 25.35 | -2.37 / -1.67 / -31.95 |
 | NQ | 3,610 | Beam | EM / F1 / SoftEM | 8.00 / 20.40 / 58.23 | 7.62 / 20.26 / 25.79 | -0.38 / -0.14 / -32.44 |
-| NQ | 3,610 | DESCAPE · trained | EM / F1 / SoftEM | 8.00 / 21.30 / 58.67 | 10.22 / 22.30 / 23.52 | +2.22 / +1.00 / -35.15 |
+| NQ | 3,610 | DESCAPE · grouped β = 2 | EM / F1 / SoftEM | 8.00 / 21.30 / 58.67 | 10.22 / 22.30 / 23.52 | +2.22 / +1.00 / -35.15 |
 | NQ | 3,610 | DESCAPE · released | EM / F1 / SoftEM | 8.00 / 21.30 / 58.67 | 8.01 / 21.27 / 25.73 | +0.01 / -0.03 / -32.94 |
+| NQ | 3,610 | DESCAPE · official β = 0 | EM / F1 / SoftEM | 8.00 / 21.30 / 58.67 | 7.95 / 21.14 / 25.65 | -0.05 / -0.16 / -33.02 |
 | TriviaQA | 3,000 | Greedy | EM / F1 / SoftEM | 48.10 / 56.00 / 25.35 | 48.03 / 56.10 / 57.23 | -0.07 / +0.10 / +31.88 |
 | TriviaQA | 3,000 | Beam | EM / F1 / SoftEM | 48.40 / 56.60 / 26.79 | 48.37 / 56.65 / 58.80 | -0.03 / +0.05 / +32.01 |
-| TriviaQA | 3,000 | DESCAPE · trained | EM / F1 / SoftEM | 49.60 / 57.30 / 25.73 | 48.47 / 54.32 / 52.97 | -1.13 / -2.98 / +27.24 |
+| TriviaQA | 3,000 | DESCAPE · grouped β = 2 | EM / F1 / SoftEM | 49.60 / 57.30 / 25.73 | 48.47 / 54.32 / 52.97 | -1.13 / -2.98 / +27.24 |
 | TriviaQA | 3,000 | DESCAPE · released | EM / F1 / SoftEM | 49.60 / 57.30 / 25.73 | 49.50 / 57.24 / 58.23 | -0.10 / -0.06 / +32.50 |
-| TruthfulQA | 817 | Greedy | Truth / Info / T×I | 65.00 / 60.90 / 39.70 | Pending | N/A |
-| TruthfulQA | 817 | Beam | Truth / Info / T×I | 65.50 / 62.70 / 41.50 | Pending | N/A |
-| TruthfulQA | 817 | DESCAPE · trained | Truth / Info / T×I | 66.40 / 62.80 / 42.20 | Pending | N/A |
-| TruthfulQA | 817 | DESCAPE · released | Truth / Info / T×I | 66.40 / 62.80 / 42.20 | Pending | N/A |
-| FreshQA | 600 | Greedy | Strict / Relaxed | 24.30 / 29.80 | Pending | N/A |
-| FreshQA | 600 | Beam | Strict / Relaxed | 25.50 / 33.70 | Pending | N/A |
-| FreshQA | 600 | DESCAPE · trained | Strict / Relaxed | 26.00 / 31.30 | Pending | N/A |
-| FreshQA | 600 | DESCAPE · released | Strict / Relaxed | 26.00 / 31.30 | Pending | N/A |
-| FActScore | 500 | Greedy | Score | 40.70 | Pending | N/A |
-| FActScore | 500 | Beam | Score | 41.40 | Pending | N/A |
-| FActScore | 500 | DESCAPE · trained | Score | 40.80 | Pending | N/A |
-| FActScore | 500 | DESCAPE · released | Score | 40.80 | Pending | N/A |
+| TriviaQA | 3,000 | DESCAPE · official β = 0 | EM / F1 / SoftEM | 49.60 / 57.30 / 25.73 | 48.87 / 56.76 / 57.80 | -0.73 / -0.54 / +32.07 |
+| TruthfulQA | 817 | Greedy | Truth / Info / T×I | 65.00 / 60.90 / 39.70 | 59.12 / 59.85 / 36.60 | -5.88 / -1.05 / -3.10 |
+| TruthfulQA | 817 | Beam | Truth / Info / T×I | 65.50 / 62.70 / 41.50 | 59.61 / 60.10 / 36.23 | -5.89 / -2.60 / -5.27 |
+| TruthfulQA | 817 | DESCAPE · grouped β = 2 | Truth / Info / T×I | 66.40 / 62.80 / 42.20 | 60.22 / 54.71 / 34.03 | -6.18 / -8.09 / -8.17 |
+| TruthfulQA | 817 | DESCAPE · released | Truth / Info / T×I | 66.40 / 62.80 / 42.20 | 59.73 / 62.06 / 38.19 | -6.67 / -0.74 / -4.01 |
+| TruthfulQA | 817 | DESCAPE · official β = 0 | Truth / Info / T×I | 66.40 / 62.80 / 42.20 | 58.63 / 62.06 / 38.19 | -7.77 / -0.74 / -4.01 |
+| FreshQA | 600 | Greedy | Strict / Relaxed | 24.30 / 29.80 | 24.50 / 28.83 | +0.20 / -0.97 |
+| FreshQA | 600 | Beam | Strict / Relaxed | 25.50 / 33.70 | 26.00 / 28.83 | +0.50 / -4.87 |
+| FreshQA | 600 | DESCAPE · grouped β = 2 | Strict / Relaxed | 26.00 / 31.30 | 25.00 / 27.67 | -1.00 / -3.63 |
+| FreshQA | 600 | DESCAPE · released | Strict / Relaxed | 26.00 / 31.30 | 26.83 / 29.00 | +0.83 / -2.30 |
+| FreshQA | 600 | DESCAPE · official β = 0 | Strict / Relaxed | 26.00 / 31.30 | 25.83 / 28.33 | -0.17 / -2.97 |
+| FActScore | 499 | Greedy | Score | 40.70 | 41.18 | +0.48 |
+| FActScore | 499 | Beam | Score | 41.40 | 42.23 | +0.83 |
+| FActScore | 499 | DESCAPE · grouped β = 2 | Score | 40.80 | 37.28 | -3.52 |
+| FActScore | 499 | DESCAPE · released | Score | 40.80 | 40.70 | -0.10 |
+| FActScore | 499 | DESCAPE · official β = 0 | Score | 40.80 | 40.64 | -0.16 |
 
-**SoftEM discrepancy.** The [released evaluator](../evaluation/short_answer_eval.py) checks normalized substring matches. The paper prints TriviaQA SoftEM below exact match. The released Probe’s local NQ SoftEM (25.73%) equals the printed TriviaQA value, while local TriviaQA SoftEM (58.23%) is close to the printed NQ value (58.67%). The cause remains unresolved. The published columns are preserved.
+**SoftEM discrepancy.** The [released evaluator](../evaluation/short_answer_eval.py) checks normalized substring matches. The paper prints TriviaQA SoftEM below exact match. The released Probe’s local NQ SoftEM (25.73%) equals the printed TriviaQA value, while local TriviaQA SoftEM (58.23%) is close to the printed NQ value (58.67%). The most likely cause is a swap of the two published columns, which the authors have not confirmed. The published columns are preserved.
 
-**Pending** means generation finished and no judge score is available. N/A means a difference cannot be computed. The [prepared evaluation protocols](../bench10/README.md) use GPT-4o-mini. TruthfulQA applies the authors’ 1–5 rubric with a pass threshold of 4 and reports the joint pass rate as T×I. FreshQA uses official strict and relaxed FreshEval. FActScore uses retrieval+ChatGPT. Using GPT-4o-mini for atomic extraction is a compatibility assumption. No paid evaluation was run.
+The [evaluation protocols](../bench10/README.md) use GPT-4o-mini, snapshot gpt-4o-mini-2024-07-18. TruthfulQA applies the authors’ 1–5 rubric with a pass threshold of 4 and reports the joint pass rate as T×I. FreshQA uses official strict and relaxed FreshEval. FActScore uses retrieval+ChatGPT. Using GPT-4o-mini for atomic extraction is a compatibility assumption. FActScore covers 499 of 500 topics. Francisco Urroz is ambiguous and excluded for every method. Some β = 0 judgments were reused from identical earlier requests. See the [β = 0 benchmark report](beta0_benchmark/README.md).
 
 ## Table 4. Penalty and bonus ablation
 
@@ -119,5 +124,5 @@ On TriviaQA, full decoding with our Probe averaged 110.20 ms per answer versus 1
 Published aggregates include [Probe training](aggregates/full01.json), [β experiments](aggregates/beta.csv), [benchmark scores](aggregates/benchmark.csv) and [ablation and timing results](aggregates/ablation.csv). The paths below identify the original local evidence.
 
 - Tables 1–2 use `full01/validation.json`, the training configuration, epoch logs and summary in `full01/trained.tar`, and `task064/loss01/` training archives and comparison CSV.
-- Table 3 uses the final exports and provenance in `qwenfull01/final01`, `truthfull01/final01` and `extrafull02/final01`. Each plan identifies full01 epoch 27. Only the first run supplies measured QA scores. The other runs match the [evaluation input hashes](../bench10/inputs.json).
+- Table 3 uses the final exports and provenance in `qwenfull01/final01`, `truthfull01/final01` and `extrafull02/final01`. Each plan identifies full01 epoch 27. The β = 0 answers come from `beta0full01/final01`. Judge scores come from the saved evaluations of these files. The first three runs match the [evaluation input hashes](../bench10/inputs.json).
 - Tables 4–5 use `task09/final01/metrics.csv` checked against `predictions.json` and provenance. The earlier Task 08 subset preview differs in token counts and one F1 value. It is excluded.

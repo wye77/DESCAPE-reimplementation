@@ -933,8 +933,9 @@ tolerance, including a half-precision round trip. It tests out-of-order shards,
 transitive grouping, missing and corrupt data, mismatched revisions, label
 permutations, and the archive → validation → CPU training → best checkpoint →
 three-decoder path with random tiny Qwen weights. See [test_compact.py](test_compact.py)
-and [test_workflow.py](test_workflow.py). All new experimental results remain
-pending. No new pretrained-model, scheduler, or GPU results are inferred.
+and [test_workflow.py](test_workflow.py). No pretrained-model, scheduler, or GPU results are
+inferred from these tests. Completed results are in the
+[results report](../reports/reproduction_results.md).
 
 The local offline suite passed all 96 CPU tests (79 existing and 17 new).
 Run it from the repository root with the project environment active.

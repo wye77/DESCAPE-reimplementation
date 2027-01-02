@@ -1,8 +1,38 @@
 # DESCAPE reproduction · Qwen2.5-7B-Instruct
 
-[Results and comparison tables](reports/reproduction_results.md) · [Independent implementation](reimplementation/README.md) · [Full training](chtc/FULL_RUN.md) · [Generation](bench08/README.md) · [Ablation](bench09/README.md) · [Evaluation](bench10/README.md)
+**Start here**
+
+- **[Final comparison report (PDF)](reports/DESCAPE_comparison.pdf)** · [HTML version](reports/DESCAPE_comparison.html): five benchmarks, twelve metrics, and the controlled Probe experiment
+- **[Independent audit](reports/independent_audit/README.md)**: what matches the official code, and why the published β = 2 does not reproduce the released Probe
+- [Detailed results](reports/reproduction_results.md): training, ablation and latency tables
+- [β = 0 benchmark report](reports/beta0_benchmark/README.md) · [β ablation on 100 prompts](reports/reproduction_report.md)
+
+Only Qwen2.5-7B-Instruct has been reproduced. The paper’s Llama-3.1 and Mistral-v0.3 results have not been tested.
+
+**Code and run guides:** [Independent implementation](reimplementation/README.md) · [Full training](chtc/FULL_RUN.md) · [Generation](bench08/README.md) · [Ablation](bench09/README.md) · [Evaluation](bench10/README.md)
 
 The current source tree excludes weights, datasets, run bundles and credentials. The three released Probes remain in the upstream [initial release](https://github.com/hayeonggg/DESCAPE/tree/f0e3dbfcefa97d0bf7e59276cfff9b4f8edd2ac9/checkpoints). Place them in `checkpoints/` to use the named Probes described below. Obtain released checkpoints from the [original repository](https://github.com/hayeonggg/DESCAPE) separately. Replace USERNAME, INITIAL and HOST in cluster examples and scripts with site-specific values before packaging. Historical paths and commands describe the original deployment. The upstream README follows.
+
+### Running the tests
+
+No test uses the network, a GPU or a paid API. Run them from the repository root.
+
+```bash
+python -m unittest discover -s reimplementation -t .
+python -m unittest bench08.test_pipeline bench09.test_ablation task064.test_experiment
+python -m unittest chtc.test_official_split chtc.test_beta0_split
+python -m unittest bench10.test_fullqa bench10.test_final_fresh bench112.test_runner bench_beta0.test_run
+```
+
+| Type | Inputs | In a fresh clone |
+|---|---|---|
+| Standalone offline tests | Small synthetic data made by the test | Run |
+| Artifact-dependent integration tests | The released Probe, or saved experiment files such as generated answers, judge ledgers and a training random state | Skip, and name the missing files |
+
+- **Skipped is not passed.** A skipped test has checked nothing. Add `-v` to see the reason for each skip.
+- Two integration tests need only the released Qwen Probe. Get `probe_qwen.pt` from the original release linked above and put it in `checkpoints/`.
+- The others need files that are not published, so they run only where the experiments were made. [artifacts.py](reimplementation/artifacts.py) lists them.
+- The last command also needs the packages in [bench10/requirements.txt](bench10/requirements.txt).
 
 ---
 

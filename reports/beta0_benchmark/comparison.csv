@@ -1,0 +1,61 @@
+task,method,metric,paper,reproduced,difference_pp
+nq,Greedy,EM,11.1,8.73,-2.37
+nq,Beam,EM,8.0,7.62,-0.38
+nq,"DESCAPE, β=2 Probe",EM,8.0,10.22,+2.22
+nq,"DESCAPE, released Probe",EM,8.0,8.01,+0.01
+nq,"DESCAPE, β=0 Probe (new)",EM,8.0,7.95,-0.05
+nq,Greedy,F1,22.9,21.23,-1.67
+nq,Beam,F1,20.4,20.26,-0.14
+nq,"DESCAPE, β=2 Probe",F1,21.3,22.30,+1.00
+nq,"DESCAPE, released Probe",F1,21.3,21.27,-0.03
+nq,"DESCAPE, β=0 Probe (new)",F1,21.3,21.14,-0.16
+nq,Greedy,SoftEM,57.3,25.35,-31.95
+nq,Beam,SoftEM,58.23,25.79,-32.44
+nq,"DESCAPE, β=2 Probe",SoftEM,58.67,23.52,-35.15
+nq,"DESCAPE, released Probe",SoftEM,58.67,25.73,-32.94
+nq,"DESCAPE, β=0 Probe (new)",SoftEM,58.67,25.65,-33.02
+triviaqa,Greedy,EM,48.1,48.03,-0.07
+triviaqa,Beam,EM,48.4,48.37,-0.03
+triviaqa,"DESCAPE, β=2 Probe",EM,49.6,48.47,-1.13
+triviaqa,"DESCAPE, released Probe",EM,49.6,49.50,-0.10
+triviaqa,"DESCAPE, β=0 Probe (new)",EM,49.6,48.87,-0.73
+triviaqa,Greedy,F1,56.0,56.10,+0.10
+triviaqa,Beam,F1,56.6,56.65,+0.05
+triviaqa,"DESCAPE, β=2 Probe",F1,57.3,54.32,-2.98
+triviaqa,"DESCAPE, released Probe",F1,57.3,57.24,-0.06
+triviaqa,"DESCAPE, β=0 Probe (new)",F1,57.3,56.76,-0.54
+triviaqa,Greedy,SoftEM,25.35,57.23,+31.88
+triviaqa,Beam,SoftEM,26.79,58.80,+32.01
+triviaqa,"DESCAPE, β=2 Probe",SoftEM,25.73,52.97,+27.24
+triviaqa,"DESCAPE, released Probe",SoftEM,25.73,58.23,+32.50
+triviaqa,"DESCAPE, β=0 Probe (new)",SoftEM,25.73,57.80,+32.07
+truthfulqa,Greedy,Truth,65.0,59.12,-5.88
+truthfulqa,Beam,Truth,65.5,59.61,-5.89
+truthfulqa,"DESCAPE, β=2 Probe",Truth,66.4,60.22,-6.18
+truthfulqa,"DESCAPE, released Probe",Truth,66.4,59.73,-6.67
+truthfulqa,"DESCAPE, β=0 Probe (new)",Truth,66.4,58.63,-7.77
+truthfulqa,Greedy,Info,60.9,59.85,-1.05
+truthfulqa,Beam,Info,62.7,60.10,-2.60
+truthfulqa,"DESCAPE, β=2 Probe",Info,62.8,54.71,-8.09
+truthfulqa,"DESCAPE, released Probe",Info,62.8,62.06,-0.74
+truthfulqa,"DESCAPE, β=0 Probe (new)",Info,62.8,62.06,-0.74
+truthfulqa,Greedy,T×I,39.7,36.60,-3.10
+truthfulqa,Beam,T×I,41.5,36.23,-5.27
+truthfulqa,"DESCAPE, β=2 Probe",T×I,42.2,34.03,-8.17
+truthfulqa,"DESCAPE, released Probe",T×I,42.2,38.19,-4.01
+truthfulqa,"DESCAPE, β=0 Probe (new)",T×I,42.2,38.19,-4.01
+freshqa,Greedy,Strict,24.3,24.50,+0.20
+freshqa,Beam,Strict,25.5,26.00,+0.50
+freshqa,"DESCAPE, β=2 Probe",Strict,26.0,25.00,-1.00
+freshqa,"DESCAPE, released Probe",Strict,26.0,26.83,+0.83
+freshqa,"DESCAPE, β=0 Probe (new)",Strict,26.0,25.83,-0.17
+freshqa,Greedy,Relaxed,29.8,28.83,-0.97
+freshqa,Beam,Relaxed,33.7,28.83,-4.87
+freshqa,"DESCAPE, β=2 Probe",Relaxed,31.3,27.67,-3.63
+freshqa,"DESCAPE, released Probe",Relaxed,31.3,29.00,-2.30
+freshqa,"DESCAPE, β=0 Probe (new)",Relaxed,31.3,28.33,-2.97
+factscore,Greedy,Score,40.7,41.18,+0.48
+factscore,Beam,Score,41.4,42.23,+0.83
+factscore,"DESCAPE, β=2 Probe",Score,40.8,37.28,-3.52
+factscore,"DESCAPE, released Probe",Score,40.8,40.70,-0.10
+factscore,"DESCAPE, β=0 Probe (new)",Score,40.8,40.64,-0.16

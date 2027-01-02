@@ -1,0 +1,29 @@
+Old alignment, gap and z on odd steps: 0.312 62.3
+Cross-fitted alignment, gap and z: 0.473 132.1
+Prompts where both fits agree: 88.4%; agree with old: 53.6%; changes 168/164; final 360/360
+Control size 2,073,490, cross-fitted gap and z: -0.006 -1.9
+Old 'held out' rows that are released training rows (agreeing prompts): 23.0%
+released train, all agreeing       beta0           n=321074 rho=0.8128 bias=-0.035 MAE=1.8529 risk%=6.21 bonus%=18.64
+released train, all agreeing       released        n=321074 rho=0.8231 bias=+0.008 MAE=1.8053 risk%=6.22 bonus%=18.92
+released train, all agreeing       beta2_official  n=321074 rho=0.0588 bias=+12.024 MAE=12.0291 risk%=100.00 bonus%=0.00
+released train, all agreeing       beta2_grouped   n=321074 rho=0.0678 bias=+12.827 MAE=12.8338 risk%=100.00 bonus%=0.00
+released validation, agreeing      beta0           n=79966 rho=0.8130 bias=-0.028 MAE=1.8554 risk%=6.32 bonus%=18.64
+released validation, agreeing      released        n=79966 rho=0.7241 bias=+0.032 MAE=2.3405 risk%=5.89 bonus%=19.02
+released validation, agreeing      beta2_official  n=79966 rho=0.0612 bias=+12.019 MAE=12.0242 risk%=100.00 bonus%=0.00
+released validation, agreeing      beta2_grouped   n=79966 rho=0.0657 bias=+12.824 MAE=12.8295 risk%=100.00 bonus%=0.00
+our validation, all                beta0           n=414696 rho=0.7256 bias=-0.017 MAE=2.3444 risk%=5.94 bonus%=18.59
+our validation, all                released        n=414696 rho=0.7990 bias=+0.014 MAE=1.9399 risk%=6.09 bonus%=18.88
+our validation, all                beta2_official  n=414696 rho=0.0601 bias=+12.048 MAE=12.0565 risk%=100.00 bonus%=0.00
+our validation, all                beta2_grouped   n=414696 rho=0.0634 bias=+12.878 MAE=12.8810 risk%=100.00 bonus%=0.00
+held out by beta0 and released     beta0           n=73700 rho=0.7273 bias=-0.019 MAE=2.3427 risk%=5.91 bonus%=18.39
+held out by beta0 and released     released        n=73700 rho=0.7243 bias=+0.025 MAE=2.3541 risk%=5.77 bonus%=18.99
+held out by beta0 and released     beta2_official  n=73700 rho=0.0582 bias=+12.071 MAE=12.0798 risk%=100.00 bonus%=0.00
+held out by beta0 and released     beta2_grouped   n=73700 rho=0.0652 bias=+12.902 MAE=12.9049 risk%=100.00 bonus%=0.00
+held out by all probes             beta0           n=15830 rho=0.7356 bias=-0.004 MAE=2.3230 risk%=5.91 bonus%=18.91
+held out by all probes             released        n=15830 rho=0.7295 bias=+0.025 MAE=2.3511 risk%=5.67 bonus%=19.62
+held out by all probes             beta2_official  n=15830 rho=0.0590 bias=+12.062 MAE=12.0695 risk%=100.00 bonus%=0.00
+held out by all probes             beta2_grouped   n=15830 rho=0.0671 bias=+12.861 MAE=12.8669 risk%=100.00 bonus%=0.00
+beta0 - released: rho +0.0030, MAE -0.0114; 95% prompt bootstrap [[0.0004, -0.0219], [0.0058, -0.0002]]
+score agreement: rho 0.8999, same zone 83.89%
+beta0 risk recall 32.10% false risk 2.50%
+released risk recall 31.44% false risk 2.42%

@@ -1,5 +1,7 @@
 # Task 06.3 — Probe diagnostics
 
+> **Historical:** the 3,000-prompt run put on hold below was later completed. See the [results report](../../reports/reproduction_results.md). The analysis is kept as written at the time.
+
 ## Decision
 
 Keep the 3,000-prompt run on hold. First isolate the effect of the spike

@@ -1,0 +1,27 @@
+{
+  "history": {
+    "ClusterId": 12946312,
+    "CommittedTime": 5671,
+    "CompletionDate": 1798840105,
+    "ExitBySignal": false,
+    "ExitCode": 0,
+    "JobStartDate": 1798834237,
+    "JobStatus": 4,
+    "MemoryUsage": 1133,
+    "NumJobStarts": 1,
+    "ProcId": 0,
+    "RemoteSysCpu": 2330.0,
+    "RemoteUserCpu": 12408.0,
+    "RemoteWallClockTime": 5696.0,
+    "RequestCpus": 4
+  },
+  "hashes": {
+    "grouped": "402e8da1bd88a0f76e6db38a3ca44125156364f1a885bed98f7766d041aaad60",
+    "official": "e7a422072fd12edc0b767af5a8dafa3e94361d1fb1463eef74a2fe71e6dc1147",
+    "released": "ea78934be42b2a81af373c37654517b16740a83cd4781286556e111c931faa20"
+  },
+  "archive": "42c944ed7af6d20cc9e3850277352d2259b53ada040282d1fb1d257f47759ac4",
+  "final": "6b2d631992e24af5a4e3257790c612ce9b45d5d95702b4a9d52b7c567ce9174e",
+  "best_epoch": 29,
+  "verified_log_epochs": 30
+}

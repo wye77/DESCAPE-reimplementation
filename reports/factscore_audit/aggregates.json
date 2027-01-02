@@ -1,0 +1,217 @@
+{
+  "accounting": {
+    "attempts": 30145,
+    "unsettled": 0,
+    "accepted": 29977,
+    "structured": 59,
+    "usage_usd": 4.59590745,
+    "reserved_or_charged_usd": 4.83475545,
+    "remaining_usd": 3.16524455
+  },
+  "excluded": [
+    {
+      "method": "greedy",
+      "index": 271,
+      "entity": "Francisco Urroz",
+      "reason": "ambiguous_exact_title"
+    },
+    {
+      "method": "beam",
+      "index": 271,
+      "entity": "Francisco Urroz",
+      "reason": "ambiguous_exact_title"
+    },
+    {
+      "method": "b2",
+      "index": 271,
+      "entity": "Francisco Urroz",
+      "reason": "ambiguous_exact_title"
+    },
+    {
+      "method": "released",
+      "index": 271,
+      "entity": "Francisco Urroz",
+      "reason": "ambiguous_exact_title"
+    }
+  ],
+  "denominator": 499,
+  "methods": {
+    "greedy": {
+      "eligible_499": {
+        "score": 0.4117950473312176,
+        "respond_ratio": 1.0,
+        "num_facts_per_response": 12.142284569138276,
+        "init_score": 0.42028690640215755
+      },
+      "full_500_bounds": [
+        0.41097145723655515,
+        0.41297145723655515
+      ],
+      "paper_percent": 40.7,
+      "delta_pp": 0.47950473312175745,
+      "tokens": 79.90781563126252,
+      "short": 82,
+      "recoveries": 7,
+      "total_facts": 6059
+    },
+    "beam": {
+      "eligible_499": {
+        "score": 0.4222866364432872,
+        "respond_ratio": 1.0,
+        "num_facts_per_response": 11.655310621242485,
+        "init_score": 0.43335525004792336
+      },
+      "full_500_bounds": [
+        0.4214420631704006,
+        0.4234420631704006
+      ],
+      "paper_percent": 41.4,
+      "delta_pp": 0.8286636443287207,
+      "tokens": 80.04008016032064,
+      "short": 105,
+      "recoveries": 5,
+      "total_facts": 5816
+    },
+    "b2": {
+      "eligible_499": {
+        "score": 0.3728301234595345,
+        "respond_ratio": 1.0,
+        "num_facts_per_response": 12.793587174348698,
+        "init_score": 0.3805046318033896
+      },
+      "full_500_bounds": [
+        0.3720844632126154,
+        0.3740844632126154
+      ],
+      "paper_percent": 40.8,
+      "delta_pp": -3.5169876540465523,
+      "tokens": 87.22044088176352,
+      "short": 64,
+      "recoveries": 23,
+      "total_facts": 6384
+    },
+    "released": {
+      "eligible_499": {
+        "score": 0.4070098036283287,
+        "respond_ratio": 1.0,
+        "num_facts_per_response": 12.422845691382765,
+        "init_score": 0.41326011362043175
+      },
+      "full_500_bounds": [
+        0.4061957840210721,
+        0.4081957840210721
+      ],
+      "paper_percent": 40.8,
+      "delta_pp": -0.09901963716712459,
+      "tokens": 80.66533066132264,
+      "short": 63,
+      "recoveries": 16,
+      "total_facts": 6199
+    }
+  },
+  "paired": {
+    "b2_minus_released": {
+      "delta_pp": -3.4179680168794273,
+      "wins": 190,
+      "ties": 45,
+      "losses": 264,
+      "no_recovery_delta_pp": -3.57107057157788,
+      "identical_text": 2,
+      "full_500_bounds_pp": [
+        -3.6111320808456684,
+        -3.2111320808456685
+      ],
+      "ci95_pp": [
+        -5.066052579467255,
+        -1.7624818736207226
+      ]
+    },
+    "released_minus_beam": {
+      "delta_pp": -1.5276832814958428,
+      "wins": 203,
+      "ties": 57,
+      "losses": 239,
+      "no_recovery_delta_pp": -1.357330364371411,
+      "identical_text": 0,
+      "full_500_bounds_pp": [
+        -1.7246279149328512,
+        -1.324627914932851
+      ],
+      "ci95_pp": [
+        -3.0500101700627766,
+        0.008702170485609891
+      ]
+    },
+    "released_minus_greedy": {
+      "delta_pp": -0.4785243702888856,
+      "wins": 219,
+      "ties": 52,
+      "losses": 228,
+      "no_recovery_delta_pp": -0.21678128300867872,
+      "identical_text": 0,
+      "full_500_bounds_pp": [
+        -0.6775673215483079,
+        -0.2775673215483079
+      ],
+      "ci95_pp": [
+        -2.0369110211086574,
+        1.0744153286930065
+      ]
+    },
+    "b2_minus_beam": {
+      "delta_pp": -4.945651298375269,
+      "wins": 184,
+      "ties": 38,
+      "losses": 277,
+      "no_recovery_delta_pp": -4.92840093594929,
+      "identical_text": 0,
+      "full_500_bounds_pp": [
+        -5.1357599957785185,
+        -4.735759995778519
+      ],
+      "ci95_pp": [
+        -6.707943541512045,
+        -3.2100178076663255
+      ]
+    },
+    "b2_minus_greedy": {
+      "delta_pp": -3.8964923871683124,
+      "wins": 180,
+      "ties": 36,
+      "losses": 283,
+      "no_recovery_delta_pp": -3.787851854586559,
+      "identical_text": 0,
+      "full_500_bounds_pp": [
+        -4.088699402393976,
+        -3.6886994023939756
+      ],
+      "ci95_pp": [
+        -5.592932976635147,
+        -2.214148019745454
+      ]
+    },
+    "beam_minus_greedy": {
+      "delta_pp": 1.0491589112069577,
+      "wins": 225,
+      "ties": 75,
+      "losses": 199,
+      "no_recovery_delta_pp": 1.1405490813627324,
+      "identical_text": 12,
+      "full_500_bounds_pp": [
+        0.8470605933845439,
+        1.2470605933845438
+      ],
+      "ci95_pp": [
+        -0.29746792836408675,
+        2.4133543335474377
+      ]
+    }
+  },
+  "no_recovery_topics": 453,
+  "bootstrap": {
+    "seed": 42,
+    "draws": 50000,
+    "unit": "topic",
+    "interval": "percentile 95%, marginal"
+  }
+}

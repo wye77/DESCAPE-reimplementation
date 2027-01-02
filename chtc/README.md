@@ -1,5 +1,7 @@
 # Task 06.2 — CHTC operator guide
 
+> **Historical:** this guide covers the completed 100-prompt pilot. For the 3,000-prompt run, see [FULL_RUN.md](FULL_RUN.md).
+
 Only the user submits jobs. The helper prints a command and never invokes the
 scheduler. Run these blocks one at a time. Use a new directory separate from the
 pilot. Do not run Python model code on the access point.
