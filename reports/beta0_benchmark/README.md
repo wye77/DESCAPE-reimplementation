@@ -28,9 +28,22 @@ Scores are percentages. Brackets show reproduced minus published, in points. All
 | FreshQA | Relaxed | 29.80 / 33.70 / 31.30 | 28.83 (−0.97) | 28.83 (−4.87) | 27.67 (−3.63) | 29.00 (−2.30) | 28.33 (−2.97) |
 | FActScore | Score | 40.70 / 41.40 / 40.80 | 41.18 (+0.48) | 42.23 (+0.83) | 37.28 (−3.52) | 40.70 (−0.10) | 40.64 (−0.16) |
 
-- **SoftEM:** the 27–35 point gaps affect every method and probably come from swapped NQ and TriviaQA columns in the paper's Table 12.
+- **SoftEM:** the table shows the paper’s values as printed. The 27–35 point gaps affect every method and probably come from swapped NQ and TriviaQA columns. See the inferred correction below.
 - **TruthfulQA:** Truth is 5.9–7.8 points below the paper for every method, Greedy and Beam included, so the Probe is not the main cause. The cause is unknown.
 - **FActScore:** mean over 499 of 500 topics. Francisco Urroz is ambiguous and excluded for every method.
+
+### Inferred SoftEM correction (not published values)
+
+The paper defines SoftEM as finding a normalized answer inside the response, so it should not fall below EM. As printed in [Table 12](https://aclanthology.org/2026.findings-emnlp.323.pdf), Qwen2.5 TriviaQA SoftEM is below EM for all eight methods. After exchanging the two Qwen2.5 columns, no value is, on either dataset. The paper’s text repeats the printed labels when discussing Llama-3.1, and we found no published correction, so **the authors have not confirmed a swap**. The close match to our scores helped identify the swap and is not independent evidence of agreement.
+
+| Dataset | Row | Greedy | Beam | Grouped β = 2 | Released | Official β = 0 |
+|---|---|---:|---:|---:|---:|---:|
+| NQ | Paper, inferred (%) | 25.35 | 26.79 | 25.73 | 25.73 | 25.73 |
+| NQ | Inferred Δ (pp) | 0.00 | -1.00 | -2.21 | 0.00 | -0.08 |
+| TriviaQA | Paper, inferred (%) | 57.30 | 58.23 | 58.67 | 58.67 | 58.67 |
+| TriviaQA | Inferred Δ (pp) | -0.07 | +0.57 | -5.70 | -0.44 | -0.87 |
+
+The [final comparison report](../DESCAPE_comparison.pdf) uses these inferred values in its main table and gives the original ones in a footnote.
 
 [tables.md](tables.md) has the long-form table, every paired interval and answer overlap. [comparison.csv](comparison.csv) has the same scores.
 

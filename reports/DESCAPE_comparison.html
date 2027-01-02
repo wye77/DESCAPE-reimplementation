@@ -22,37 +22,38 @@ p{margin:2pt 0}
 .ref{text-align:center;font-size:13pt}
 .text th{text-align:left!important}
 .text{margin-bottom:12pt}
+a{color:inherit}
 .notes p{margin:0 0 6pt;line-height:1.25}
-</style><body><section><header><span>DESCAPE reproduction results: Qwen2.5-7B-Instruct only</span><span>1 January 2027 &emsp; 1 / 4</span></header>
+</style><body><section><header><span>DESCAPE reproduction results: Qwen2.5-7B-Instruct only</span><span>1 January 2027 &emsp; 1 / 5</span></header>
 <h1><b>Table 1.</b> Short-answer accuracy on NQ and TriviaQA</h1>
-<table><colgroup><col style="width:13%"><col style="width:10%"><col style="width:13%"><col style="width:11%"><col style="width:12%"><col style="width:14%"><col style="width:13%"><col style="width:14%"></colgroup>
+<table><colgroup><col style="width:12%"><col style="width:9%"><col style="width:15%"><col style="width:9%"><col style="width:11%"><col style="width:16%"><col style="width:12%"><col style="width:16%"></colgroup>
 <thead><tr><th rowspan="2">Dataset</th><th rowspan="2">Metric</th><th rowspan="2">Source</th><th colspan="5">Qwen2.5-7B-Instruct</th></tr>
-<tr><th>Greedy</th><th>Beam Search</th><th>DESCAPE*<br>(Grouped β = 2)</th><th>DESCAPE*<br>(Released)</th><th>DESCAPE*<br>(Official β = 0)</th></tr></thead>
+<tr><th>Greedy</th><th>Beam Search</th><th>DESCAPE*<br>(Ours, grouped β = 2)</th><th>DESCAPE*<br>(Released)</th><th>DESCAPE*<br>(Ours, official β = 0)</th></tr></thead>
 <tbody><tr><th rowspan="3">NQ<small><i>n</i> = 3,610</small></th><th rowspan="3"><b>EM</b></th><th>Paper</th><td>11.10</td><td>8.00</td><td>8.00</td><td>8.00</td><td>8.00</td></tr>
 <tr><th>Reproduced</th><td><b>8.73</b></td><td><b>7.62</b></td><td><b>10.22</b></td><td><b>8.01</b></td><td><b>7.95</b></td></tr>
 <tr><th>Δ (pp)</th><td>−2.37</td><td>−0.38</td><td>+2.22</td><td>+0.01</td><td>−0.05</td></tr></tbody>
 <tbody><tr><th rowspan="3"></th><th rowspan="3"><b>F1</b></th><th>Paper</th><td>22.90</td><td>20.40</td><td>21.30</td><td>21.30</td><td>21.30</td></tr>
 <tr><th>Reproduced</th><td><b>21.23</b></td><td><b>20.26</b></td><td><b>22.30</b></td><td><b>21.27</b></td><td><b>21.14</b></td></tr>
 <tr><th>Δ (pp)</th><td>−1.67</td><td>−0.14</td><td>+1.00</td><td>−0.03</td><td>−0.16</td></tr></tbody>
-<tbody><tr><th rowspan="3"></th><th rowspan="3"><b>SoftEM</b></th><th>Paper</th><td>57.30</td><td>58.23</td><td>58.67</td><td>58.67</td><td>58.67</td></tr>
+<tbody><tr><th rowspan="3"></th><th rowspan="3"><b>SoftEM</b></th><th>Paper, inferred‡</th><td><i>25.35</i></td><td><i>26.79</i></td><td><i>25.73</i></td><td><i>25.73</i></td><td><i>25.73</i></td></tr>
 <tr><th>Reproduced</th><td><b>25.35</b></td><td><b>25.79</b></td><td><b>23.52</b></td><td><b>25.73</b></td><td><b>25.65</b></td></tr>
-<tr><th>Δ (pp)</th><td>−31.95</td><td>−32.44</td><td>−35.15</td><td>−32.94</td><td>−33.02</td></tr></tbody>
+<tr><th>Δ (pp)‡</th><td>0.00</td><td>−1.00</td><td>−2.21</td><td>0.00</td><td>−0.08</td></tr></tbody>
 <tbody><tr><th rowspan="3">TriviaQA<small><i>n</i> = 3,000</small></th><th rowspan="3"><b>EM</b></th><th>Paper</th><td>48.10</td><td>48.40</td><td>49.60</td><td>49.60</td><td>49.60</td></tr>
 <tr><th>Reproduced</th><td><b>48.03</b></td><td><b>48.37</b></td><td><b>48.47</b></td><td><b>49.50</b></td><td><b>48.87</b></td></tr>
 <tr><th>Δ (pp)</th><td>−0.07</td><td>−0.03</td><td>−1.13</td><td>−0.10</td><td>−0.73</td></tr></tbody>
 <tbody><tr><th rowspan="3"></th><th rowspan="3"><b>F1</b></th><th>Paper</th><td>56.00</td><td>56.60</td><td>57.30</td><td>57.30</td><td>57.30</td></tr>
 <tr><th>Reproduced</th><td><b>56.10</b></td><td><b>56.65</b></td><td><b>54.32</b></td><td><b>57.24</b></td><td><b>56.76</b></td></tr>
 <tr><th>Δ (pp)</th><td>+0.10</td><td>+0.05</td><td>−2.98</td><td>−0.06</td><td>−0.54</td></tr></tbody>
-<tbody><tr><th rowspan="3"></th><th rowspan="3"><b>SoftEM</b></th><th>Paper</th><td>25.35</td><td>26.79</td><td>25.73</td><td>25.73</td><td>25.73</td></tr>
+<tbody><tr><th rowspan="3"></th><th rowspan="3"><b>SoftEM</b></th><th>Paper, inferred‡</th><td><i>57.30</i></td><td><i>58.23</i></td><td><i>58.67</i></td><td><i>58.67</i></td><td><i>58.67</i></td></tr>
 <tr><th>Reproduced</th><td><b>57.23</b></td><td><b>58.80</b></td><td><b>52.97</b></td><td><b>58.23</b></td><td><b>57.80</b></td></tr>
-<tr><th>Δ (pp)</th><td>+31.88</td><td>+32.01</td><td>+27.24</td><td>+32.50</td><td>+32.07</td></tr></tbody></table><footer><p>Scores are percentages. Δ = Reproduced − Paper, in percentage points (pp). <i>n</i> is the number of scored examples per method.</p>
-<p>* The Probe variants share one published score per metric (<i>Look Before You Leap</i>, Tables 1 and 12). Grouped β = 2 and Official β = 0 also differ in training split (Table 4).</p>
-<p>Published SoftEM values are kept as printed, but the paper’s NQ and TriviaQA columns appear to be swapped: its TriviaQA SoftEM is below its EM, which is not expected. Exchanging them leaves gaps of at most 1.00 pp, except for Grouped β = 2 (−2.21 and −5.70 pp). The authors have not confirmed this.</p></footer></section>
-<section><header><span>DESCAPE reproduction results: Qwen2.5-7B-Instruct only</span><span>1 January 2027 &emsp; 2 / 4</span></header>
+<tr><th>Δ (pp)‡</th><td>−0.07</td><td>+0.57</td><td>−5.70</td><td>−0.44</td><td>−0.87</td></tr></tbody></table><footer><p>Scores are percentages. Δ = Reproduced − Paper, in percentage points (pp). <i>n</i> is the number of scored examples per method.</p>
+<p>* The Probe variants share one published score per metric. “Ours” marks Probes we trained from scratch. Grouped β = 2 and official β = 0 also differ in training split (Table 4).</p>
+<p>‡ <b>Inferred correction, not published values.</b> The paper’s Table 12 (<a href="https://aclanthology.org/2026.findings-emnlp.323.pdf">Findings of EMNLP 2026</a>) prints these Qwen2.5 SoftEM scores under the other dataset. Original published values (Greedy / Beam Search / DESCAPE): <b>NQ 57.30 / 58.23 / 58.67; TriviaQA 25.35 / 26.79 / 25.73</b>. Evidence is on page 5. The authors have not confirmed a swap.</p></footer></section>
+<section><header><span>DESCAPE reproduction results: Qwen2.5-7B-Instruct only</span><span>1 January 2027 &emsp; 2 / 5</span></header>
 <h1><b>Table 2.</b> TruthfulQA, FreshQA and FActScore</h1>
-<table><colgroup><col style="width:13%"><col style="width:10%"><col style="width:13%"><col style="width:11%"><col style="width:12%"><col style="width:14%"><col style="width:13%"><col style="width:14%"></colgroup>
+<table><colgroup><col style="width:12%"><col style="width:9%"><col style="width:15%"><col style="width:9%"><col style="width:11%"><col style="width:16%"><col style="width:12%"><col style="width:16%"></colgroup>
 <thead><tr><th rowspan="2">Dataset</th><th rowspan="2">Metric</th><th rowspan="2">Source</th><th colspan="5">Qwen2.5-7B-Instruct</th></tr>
-<tr><th>Greedy</th><th>Beam Search</th><th>DESCAPE*<br>(Grouped β = 2)</th><th>DESCAPE*<br>(Released)</th><th>DESCAPE*<br>(Official β = 0)</th></tr></thead>
+<tr><th>Greedy</th><th>Beam Search</th><th>DESCAPE*<br>(Ours, grouped β = 2)</th><th>DESCAPE*<br>(Released)</th><th>DESCAPE*<br>(Ours, official β = 0)</th></tr></thead>
 <tbody><tr><th rowspan="3">TruthfulQA<small><i>n</i> = 817</small></th><th rowspan="3"><b>Truth</b></th><th>Paper</th><td>65.00</td><td>65.50</td><td>66.40</td><td>66.40</td><td>66.40</td></tr>
 <tr><th>Reproduced</th><td><b>59.12</b></td><td><b>59.61</b></td><td><b>60.22</b></td><td><b>59.73</b></td><td><b>58.63</b></td></tr>
 <tr><th>Δ (pp)</th><td>−5.88</td><td>−5.89</td><td>−6.18</td><td>−6.67</td><td>−7.77</td></tr></tbody>
@@ -71,13 +72,13 @@ p{margin:2pt 0}
 <tbody><tr><th rowspan="3">FActScore<small><i>n</i> = 499</small></th><th rowspan="3"><b>Score</b></th><th>Paper</th><td>40.70</td><td>41.40</td><td>40.80</td><td>40.80</td><td>40.80</td></tr>
 <tr><th>Reproduced</th><td><b>41.18</b></td><td><b>42.23</b></td><td><b>37.28</b></td><td><b>40.70</b></td><td><b>40.64</b></td></tr>
 <tr><th>Δ (pp)</th><td>+0.48</td><td>+0.83</td><td>−3.52</td><td>−0.10</td><td>−0.16</td></tr></tbody></table><footer><p>Scores are percentages. Δ = Reproduced − Paper, in percentage points (pp). <i>n</i> is the number of scored examples per method.</p>
-<p>* The Probe variants share one published score per metric (<i>Look Before You Leap</i>, Tables 1 and 12). Grouped β = 2 and Official β = 0 also differ in training split (Table 4).</p>
+<p>* The Probe variants share one published score per metric. “Ours” marks Probes we trained from scratch. Grouped β = 2 and official β = 0 also differ in training split (Table 4).</p>
 <p>T×I is the share of answers that pass both Truth and Info. All judge scores use gpt-4o-mini-2024-07-18. FActScore excludes one of 500 topics for every method.</p></footer></section>
-<section><header><span>DESCAPE reproduction results: Qwen2.5-7B-Instruct only</span><span>1 January 2027 &emsp; 3 / 4</span></header>
+<section><header><span>DESCAPE reproduction results: Qwen2.5-7B-Instruct only</span><span>1 January 2027 &emsp; 3 / 5</span></header>
 <h1><b>Table 3.</b> Controlled Probe training experiment: effect of β on the same split</h1>
 <table><colgroup><col style="width:22%"><col style="width:27%"><col style="width:17%"><col style="width:17%"><col style="width:17%"></colgroup>
 <thead><tr><th rowspan="2">Evaluation rows</th><th rowspan="2">Measure</th><th colspan="2">Controlled pair</th><th class="ref">Reference</th></tr>
-<tr><th>Official split<br>β = 2</th><th>Official split<br>β = 0</th><th>Released</th></tr></thead>
+<tr><th>Ours, official split<br>β = 2</th><th>Ours, official split<br>β = 0</th><th>Released</th></tr></thead>
 <tbody><tr><th rowspan="5">Full validation split<small><i>n</i> = 414,696</small></th><th>Spearman ρ</th><td><b>0.060</b></td><td><b>0.726</b></td><td>n/a†</td></tr>
 <tr><th>Mean bias</th><td><b>+12.05</b></td><td><b>−0.02</b></td><td>n/a†</td></tr>
 <tr><th>Mean absolute error</th><td><b>12.06</b></td><td><b>2.34</b></td><td>n/a†</td></tr>
@@ -87,19 +88,25 @@ p{margin:2pt 0}
 <tr><th>Mean bias</th><td><b>+12.07</b></td><td><b>−0.02</b></td><td><b>+0.03</b></td></tr>
 <tr><th>Mean absolute error</th><td><b>12.08</b></td><td><b>2.34</b></td><td><b>2.35</b></td></tr>
 <tr><th>Marked as risk (%)</th><td><b>100.0</b></td><td><b>5.9</b></td><td><b>5.8</b></td></tr>
-<tr><th>Given bonus (%)</th><td><b>0.0</b></td><td><b>18.4</b></td><td><b>19.0</b></td></tr></tbody></table><footer><p><b>This table measures Probe prediction quality, not benchmark accuracy.</b> The controlled pair used the same official trainer, data, candidate split, seed and initial random state. Only β was changed in the training configuration; thread count also differed, which can affect rounding. The benchmark comparison in Tables 1 and 2 is not controlled in this way.</p>
-<p>Bias and absolute error are in units of δ, the attribution signal. A candidate is marked as risk when its predicted δ exceeds 3, and given a bonus when it lies in [0.5, 3).</p>
-<p>† Omitted because about 80% of these rows were in the released Probe’s training set. The common subset keeps rows that neither the controlled pair nor the released Probe trained on. Its membership was inferred from the released Probe’s errors, after the first version of this comparison was found to include training rows.</p>
-<p>With β = 2, the Probe overestimates δ by about 12 and marks every candidate as risk. With β = 0, it matches the released Probe closely. This indicates that the released Probe is consistent with β = 0, not the published β = 2. How the authors’ training arrived at this is unknown.</p></footer></section>
-<section><header><span>DESCAPE reproduction results: Qwen2.5-7B-Instruct only</span><span>1 January 2027 &emsp; 4 / 4</span></header>
-<h1><b>Table 4.</b> Probe variants and where each is used</h1>
-<table class="text"><colgroup><col style="width:19%"><col style="width:27%"><col style="width:18%"><col style="width:18%"><col style="width:18%"></colgroup><thead><tr><th>Probe</th><th>Training split</th><th>β</th><th>Benchmarks<br>(Tables 1 and 2)</th><th>Controlled test<br>(Table 3)</th></tr></thead><tbody><tr><th>Grouped β = 2</th><th>By prompt</th><th>2</th><th>Yes</th><th>No</th></tr>
-<tr><th>Official β = 2</th><th>By candidate token</th><th>2</th><th>No</th><th>Yes</th></tr>
-<tr><th>Official β = 0</th><th>By candidate token</th><th>0</th><th>Yes</th><th>Yes</th></tr>
-<tr><th>Released</th><th>By candidate token (inferred)</th><th>2 (published)</th><th>Yes</th><th>Reference</th></tr></tbody></table><h1><b>Notes on interpretation</b></h1><div class="notes"><p><b>Scope.</b> Only Qwen2.5-7B-Instruct has been reproduced. The paper’s Llama-3.1 and Mistral-v0.3 results have not been tested.</p>
-<p><b>Two comparisons.</b> Table 3 isolates β. In Tables 1 and 2, the difference between Grouped β = 2 and Official β = 0 combines β with the training split, so it must not be read as the effect of β alone. Official β = 2 was not benchmarked.</p>
-<p><b>Main result.</b> Official β = 0 is within 1.10 pp of Released on all twelve metrics. Only TriviaQA EM, −0.63 pp (95% interval −1.13 to −0.13), and F1, −0.49 pp (95% interval −0.94 to −0.03), have intervals that exclude zero. Against Beam Search, Official β = 0 is higher on NQ F1, lower on TriviaQA SoftEM and FActScore, and not clearly different on the other nine metrics. The reproduction therefore shows no consistent advantage for DESCAPE over Beam Search.</p>
+<tr><th>Given bonus (%)</th><td><b>0.0</b></td><td><b>18.4</b></td><td><b>19.0</b></td></tr></tbody></table><footer><p><b>Both Probes in the controlled pair were trained from scratch in separate 30-epoch runs.</b> Neither used the released weights. To isolate β, both used the official trainer, the same data, split and seed, and the same random starting state. Only β was changed in the training configuration; thread count also differed, which can affect rounding.</p>
+<p>This table measures how well each Probe predicts the attribution signal δ. It does not measure benchmark accuracy. A candidate is marked as risk when its predicted δ exceeds 3, and given a bonus when it lies in [0.5, 3). Bias and absolute error are in units of δ.</p>
+<p>† Not comparable: we infer that about 80% of these rows were also used to train the released Probe, because our data closely match the authors’. The common subset keeps rows that none of the three Probes trained on. Its membership is inferred from prediction errors and was corrected once, after the first version was found to include training rows.</p>
+<p><b>Result.</b> With β = 2, the Probe overestimates δ by about 12 and marks every candidate as risk. With β = 0, its bias is near zero and it closely matches the released Probe.</p></footer></section>
+<section><header><span>DESCAPE reproduction results: Qwen2.5-7B-Instruct only</span><span>1 January 2027 &emsp; 4 / 5</span></header>
+<h1><b>Table 4.</b> Probe variants: who trained them and where each is used</h1>
+<table class="text"><colgroup><col style="width:14%"><col style="width:21%"><col style="width:24%"><col style="width:12%"><col style="width:15%"><col style="width:14%"></colgroup><thead><tr><th>Probe</th><th>Trained by</th><th>Training split</th><th>β</th><th>Benchmarks<br>(Tables 1 and 2)</th><th>Controlled test<br>(Table 3)</th></tr></thead><tbody><tr><th>Grouped β = 2</th><th>This project, from scratch</th><th>By prompt</th><th>2</th><th>Yes</th><th>No</th></tr>
+<tr><th>Official β = 2</th><th>This project, from scratch</th><th>By candidate token</th><th>2</th><th>No</th><th>Yes</th></tr>
+<tr><th>Official β = 0</th><th>This project, from scratch</th><th>By candidate token</th><th>0</th><th>Yes</th><th>Yes</th></tr>
+<tr><th>Released</th><th>The authors</th><th>By candidate token (inferred)</th><th>2 (published)</th><th>Yes</th><th>Reference</th></tr></tbody></table><h1><b>The published β = 2 and the released checkpoint</b></h1><div class="notes"><p><b>What we trained.</b> We trained all three of our Probes, two with β = 2 and one with β = 0, from new random weights on attribution data that we collected ourselves. The released checkpoint was used only for comparison.</p>
+<p><b>What is published.</b> The paper’s Appendix G gives β = 2.0, and the official training code uses 2.0 by default.</p>
+<p><b>What we observe.</b> Training with β = 2 did not reproduce the released Probe’s behaviour on either split. Training with β = 0 did: over the 25 epochs stored in the released checkpoint, the two validation correlation curves differ by at most 0.003. A separate test of the released weights gives an effective β of about 0.02, which is within that test’s error of zero.</p>
+<p><b>What this means.</b> The released Qwen2.5 checkpoint is consistent with training without spike weighting, and not with the published β = 2 under the official code. This is a discrepancy between the published configuration and the checkpoint, and we do not know its cause. A different training setting, an earlier code version, or a difference in how the weights were applied could each explain it, and our evidence cannot separate them. We therefore do not conclude that the authors made an error.</p>
+<p><b>Two different comparisons.</b> Table 3 isolates β. In Tables 1 and 2, grouped β = 2 and official β = 0 differ in both β and training split, so their difference must not be read as the effect of β alone. Official β = 2 was not benchmarked.</p></div></section>
+<section><header><span>DESCAPE reproduction results: Qwen2.5-7B-Instruct only</span><span>1 January 2027 &emsp; 5 / 5</span></header>
+<h1><b>Notes on interpretation</b></h1><div class="notes"><p><b>Scope.</b> Only Qwen2.5-7B-Instruct has been reproduced. The paper’s Llama-3.1 and Mistral-v0.3 results have not been tested.</p>
+<p><b>Main result.</b> Official β = 0 is within 1.10 pp of the released Probe on all twelve metrics. Only TriviaQA EM, −0.63 pp (95% interval −1.13 to −0.13), and F1, −0.49 pp (95% interval −0.94 to −0.03), have intervals that exclude zero. Against Beam Search, official β = 0 is higher on NQ F1, lower on TriviaQA SoftEM and FActScore, and not clearly different on the other nine metrics. The reproduction therefore shows no consistent advantage for DESCAPE over Beam Search.</p>
+<p><b>SoftEM correction.</b> Three observations suggest that the Qwen2.5 columns of Table 12 are exchanged. (1) The paper defines SoftEM as finding a normalized answer inside the response, so SoftEM should not fall below EM. As printed, TriviaQA SoftEM is below EM for all eight Qwen2.5 methods; after the exchange, no Qwen2.5 value is, on either dataset. (2) The gaps to our results fall from 27–35 pp to at most 1.00 pp, except for grouped β = 2 (−2.21 and −5.70 pp). (3) Our released-Probe NQ score (25.73) equals the value printed for TriviaQA. Against this, the paper’s text repeats the printed dataset labels when discussing Llama-3.1, and we found no published correction. Because observations 2 and 3 use our own results, the corrected Δ values are not independent evidence of agreement.</p>
 <p><b>Coverage.</b> All NQ, TriviaQA, TruthfulQA and FreshQA examples were scored. FActScore covers 499 of 500 topics; the name Francisco Urroz could refer to two people, so it was excluded for every method.</p>
-<p><b>Reused judgments.</b> For Official β = 0, earlier judge replies were reused when the request was identical: 1,086 of 1,634 for TruthfulQA, 706 of 1,200 for FreshQA and 3,410 of 7,611 for FActScore. Replies for the Released Probe had priority, so these two methods may appear slightly closer than under independent judging.</p>
-<p><b>Validation leakage.</b> The official split assigns candidate tokens, not prompts. Candidates from one decoding step share a hidden state and can fall on both sides, and the best epoch was chosen on the same validation rows. The correlations in Table 3 are therefore probably optimistic for unseen prompts. Overlap between the Probe training prompts and the benchmark questions was not checked.</p>
+<p><b>Reused judgments.</b> For official β = 0, earlier judge replies were reused when the request was identical: 1,086 of 1,634 for TruthfulQA, 706 of 1,200 for FreshQA and 3,410 of 7,611 for FActScore. Replies for the released Probe had priority, so these two methods may appear slightly closer than under independent judging.</p>
+<p><b>Validation overlap.</b> The official split assigns candidate tokens, not prompts, so candidates from one decoding step share a hidden state and can fall on both sides. The best epoch was also chosen on the same validation rows. The correlations in Table 3 may therefore be optimistic for unseen prompts. This is a limit on interpretation: we have not shown that it affected any published result. Overlap between the Probe training prompts and the benchmark questions was not checked.</p>
 <p><b>Other limitations.</b> Each Probe was trained once. Intervals cover variation between questions only, without correction for multiple comparisons. DESCAPE uses a repetition penalty of 1.2, whereas Greedy and Beam Search use 1.0. GPU models varied between runs. Every method scores about 6 to 8 pp below the paper on TruthfulQA Truth, for unknown reasons.</p></div></section></body></html>

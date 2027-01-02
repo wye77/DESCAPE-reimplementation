@@ -65,7 +65,18 @@ Paper percentages follow [Table 1](https://arxiv.org/pdf/2609.15745#page=6) and 
 | FActScore | 499 | DESCAPE · released | Score | 40.80 | 40.70 | -0.10 |
 | FActScore | 499 | DESCAPE · official β = 0 | Score | 40.80 | 40.64 | -0.16 |
 
-**SoftEM discrepancy.** The [released evaluator](../evaluation/short_answer_eval.py) checks normalized substring matches. The paper prints TriviaQA SoftEM below exact match. The released Probe’s local NQ SoftEM (25.73%) equals the printed TriviaQA value, while local TriviaQA SoftEM (58.23%) is close to the printed NQ value (58.67%). The most likely cause is a swap of the two published columns, which the authors have not confirmed. The published columns are preserved.
+**SoftEM discrepancy.** The [released evaluator](../evaluation/short_answer_eval.py) checks normalized substring matches. The paper prints TriviaQA SoftEM below exact match. The released Probe’s local NQ SoftEM (25.73%) equals the printed TriviaQA value, while local TriviaQA SoftEM (58.23%) is close to the printed NQ value (58.67%). The most likely cause is a swap of the two published columns. Table 3 keeps the values as printed.
+
+**Inferred SoftEM correction (not published values).** The paper defines SoftEM as finding a normalized answer inside the response, so it should not fall below EM. As printed in [Table 12](https://aclanthology.org/2026.findings-emnlp.323.pdf), Qwen2.5 TriviaQA SoftEM is below EM for all eight methods. After exchanging the two Qwen2.5 columns, no value is, on either dataset. The paper’s text repeats the printed labels when discussing Llama-3.1, and we found no published correction, so **the authors have not confirmed a swap**. The close match to our scores helped identify the swap and is not independent evidence of agreement.
+
+| Dataset | Row | Greedy | Beam | Grouped β = 2 | Released | Official β = 0 |
+|---|---|---:|---:|---:|---:|---:|
+| NQ | Paper, inferred (%) | 25.35 | 26.79 | 25.73 | 25.73 | 25.73 |
+| NQ | Inferred Δ (pp) | 0.00 | -1.00 | -2.21 | 0.00 | -0.08 |
+| TriviaQA | Paper, inferred (%) | 57.30 | 58.23 | 58.67 | 58.67 | 58.67 |
+| TriviaQA | Inferred Δ (pp) | -0.07 | +0.57 | -5.70 | -0.44 | -0.87 |
+
+The [final comparison report](DESCAPE_comparison.pdf) uses these inferred values in its main table and gives the original ones in a footnote. [benchmark.csv](aggregates/benchmark.csv) has both, in separate columns.
 
 The [evaluation protocols](../bench10/README.md) use GPT-4o-mini, snapshot gpt-4o-mini-2024-07-18. TruthfulQA applies the authors’ 1–5 rubric with a pass threshold of 4 and reports the joint pass rate as T×I. FreshQA uses official strict and relaxed FreshEval. FActScore uses retrieval+ChatGPT. Using GPT-4o-mini for atomic extraction is a compatibility assumption. FActScore covers 499 of 500 topics. Francisco Urroz is ambiguous and excluded for every method. Some β = 0 judgments were reused from identical earlier requests. See the [β = 0 benchmark report](beta0_benchmark/README.md).
 

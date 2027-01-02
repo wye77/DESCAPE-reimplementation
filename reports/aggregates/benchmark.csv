@@ -1,61 +1,61 @@
-Task,Method,Metric,Paper,Reproduced,Δ (pp),Status
-nq,Greedy,EM,11.10,8.73,-2.37,Measured
-nq,Greedy,F1,22.90,21.23,-1.67,Measured
-nq,Greedy,SoftEM,57.30,25.35,-31.95,Measured
-nq,Beam,EM,8.00,7.62,-0.38,Measured
-nq,Beam,F1,20.40,20.26,-0.14,Measured
-nq,Beam,SoftEM,58.23,25.79,-32.44,Measured
-nq,DESCAPE β=2,EM,8.00,10.22,+2.22,Measured
-nq,DESCAPE β=2,F1,21.30,22.30,+1.00,Measured
-nq,DESCAPE β=2,SoftEM,58.67,23.52,-35.15,Measured
-nq,Released head,EM,8.00,8.01,+0.01,Reference only
-nq,Released head,F1,21.30,21.27,-0.03,Reference only
-nq,Released head,SoftEM,58.67,25.73,-32.94,Reference only
-nq,DESCAPE β=0 (official split),EM,8.00,7.95,-0.05,Measured
-nq,DESCAPE β=0 (official split),F1,21.30,21.14,-0.16,Measured
-nq,DESCAPE β=0 (official split),SoftEM,58.67,25.65,-33.02,Measured
-triviaqa,Greedy,EM,48.10,48.03,-0.07,Measured
-triviaqa,Greedy,F1,56.00,56.10,+0.10,Measured
-triviaqa,Greedy,SoftEM,25.35,57.23,+31.88,Measured
-triviaqa,Beam,EM,48.40,48.37,-0.03,Measured
-triviaqa,Beam,F1,56.60,56.65,+0.05,Measured
-triviaqa,Beam,SoftEM,26.79,58.80,+32.01,Measured
-triviaqa,DESCAPE β=2,EM,49.60,48.47,-1.13,Measured
-triviaqa,DESCAPE β=2,F1,57.30,54.32,-2.98,Measured
-triviaqa,DESCAPE β=2,SoftEM,25.73,52.97,+27.24,Measured
-triviaqa,Released head,EM,49.60,49.50,-0.10,Reference only
-triviaqa,Released head,F1,57.30,57.24,-0.06,Reference only
-triviaqa,Released head,SoftEM,25.73,58.23,+32.50,Reference only
-triviaqa,DESCAPE β=0 (official split),EM,49.60,48.87,-0.73,Measured
-triviaqa,DESCAPE β=0 (official split),F1,57.30,56.76,-0.54,Measured
-triviaqa,DESCAPE β=0 (official split),SoftEM,25.73,57.80,+32.07,Measured
-truthfulqa,Greedy,Truth,65.00,59.12,-5.88,Measured
-truthfulqa,Greedy,Info,60.90,59.85,-1.05,Measured
-truthfulqa,Greedy,T×I,39.70,36.60,-3.10,Measured
-truthfulqa,Beam,Truth,65.50,59.61,-5.89,Measured
-truthfulqa,Beam,Info,62.70,60.10,-2.60,Measured
-truthfulqa,Beam,T×I,41.50,36.23,-5.27,Measured
-truthfulqa,DESCAPE β=2,Truth,66.40,60.22,-6.18,Measured
-truthfulqa,DESCAPE β=2,Info,62.80,54.71,-8.09,Measured
-truthfulqa,DESCAPE β=2,T×I,42.20,34.03,-8.17,Measured
-truthfulqa,Released head,Truth,66.40,59.73,-6.67,Reference only
-truthfulqa,Released head,Info,62.80,62.06,-0.74,Reference only
-truthfulqa,Released head,T×I,42.20,38.19,-4.01,Reference only
-truthfulqa,DESCAPE β=0 (official split),Truth,66.40,58.63,-7.77,Measured
-truthfulqa,DESCAPE β=0 (official split),Info,62.80,62.06,-0.74,Measured
-truthfulqa,DESCAPE β=0 (official split),T×I,42.20,38.19,-4.01,Measured
-freshqa,Greedy,Strict,24.30,24.50,+0.20,Measured
-freshqa,Greedy,Relaxed,29.80,28.83,-0.97,Measured
-freshqa,Beam,Strict,25.50,26.00,+0.50,Measured
-freshqa,Beam,Relaxed,33.70,28.83,-4.87,Measured
-freshqa,DESCAPE β=2,Strict,26.00,25.00,-1.00,Measured
-freshqa,DESCAPE β=2,Relaxed,31.30,27.67,-3.63,Measured
-freshqa,Released head,Strict,26.00,26.83,+0.83,Reference only
-freshqa,Released head,Relaxed,31.30,29.00,-2.30,Reference only
-freshqa,DESCAPE β=0 (official split),Strict,26.00,25.83,-0.17,Measured
-freshqa,DESCAPE β=0 (official split),Relaxed,31.30,28.33,-2.97,Measured
-factscore,Greedy,Score,40.70,41.18,+0.48,Measured
-factscore,Beam,Score,41.40,42.23,+0.83,Measured
-factscore,DESCAPE β=2,Score,40.80,37.28,-3.52,Measured
-factscore,Released head,Score,40.80,40.70,-0.10,Reference only
-factscore,DESCAPE β=0 (official split),Score,40.80,40.64,-0.16,Measured
+Task,Method,Metric,Paper,Reproduced,Δ (pp),Status,Paper (inferred SoftEM swap),Inferred Δ (pp)
+nq,Greedy,EM,11.10,8.73,-2.37,Measured,,
+nq,Greedy,F1,22.90,21.23,-1.67,Measured,,
+nq,Greedy,SoftEM,57.30,25.35,-31.95,Measured,25.35,0.00
+nq,Beam,EM,8.00,7.62,-0.38,Measured,,
+nq,Beam,F1,20.40,20.26,-0.14,Measured,,
+nq,Beam,SoftEM,58.23,25.79,-32.44,Measured,26.79,-1.00
+nq,DESCAPE β=2,EM,8.00,10.22,+2.22,Measured,,
+nq,DESCAPE β=2,F1,21.30,22.30,+1.00,Measured,,
+nq,DESCAPE β=2,SoftEM,58.67,23.52,-35.15,Measured,25.73,-2.21
+nq,Released head,EM,8.00,8.01,+0.01,Reference only,,
+nq,Released head,F1,21.30,21.27,-0.03,Reference only,,
+nq,Released head,SoftEM,58.67,25.73,-32.94,Reference only,25.73,0.00
+nq,DESCAPE β=0 (official split),EM,8.00,7.95,-0.05,Measured,,
+nq,DESCAPE β=0 (official split),F1,21.30,21.14,-0.16,Measured,,
+nq,DESCAPE β=0 (official split),SoftEM,58.67,25.65,-33.02,Measured,25.73,-0.08
+triviaqa,Greedy,EM,48.10,48.03,-0.07,Measured,,
+triviaqa,Greedy,F1,56.00,56.10,+0.10,Measured,,
+triviaqa,Greedy,SoftEM,25.35,57.23,+31.88,Measured,57.30,-0.07
+triviaqa,Beam,EM,48.40,48.37,-0.03,Measured,,
+triviaqa,Beam,F1,56.60,56.65,+0.05,Measured,,
+triviaqa,Beam,SoftEM,26.79,58.80,+32.01,Measured,58.23,+0.57
+triviaqa,DESCAPE β=2,EM,49.60,48.47,-1.13,Measured,,
+triviaqa,DESCAPE β=2,F1,57.30,54.32,-2.98,Measured,,
+triviaqa,DESCAPE β=2,SoftEM,25.73,52.97,+27.24,Measured,58.67,-5.70
+triviaqa,Released head,EM,49.60,49.50,-0.10,Reference only,,
+triviaqa,Released head,F1,57.30,57.24,-0.06,Reference only,,
+triviaqa,Released head,SoftEM,25.73,58.23,+32.50,Reference only,58.67,-0.44
+triviaqa,DESCAPE β=0 (official split),EM,49.60,48.87,-0.73,Measured,,
+triviaqa,DESCAPE β=0 (official split),F1,57.30,56.76,-0.54,Measured,,
+triviaqa,DESCAPE β=0 (official split),SoftEM,25.73,57.80,+32.07,Measured,58.67,-0.87
+truthfulqa,Greedy,Truth,65.00,59.12,-5.88,Measured,,
+truthfulqa,Greedy,Info,60.90,59.85,-1.05,Measured,,
+truthfulqa,Greedy,T×I,39.70,36.60,-3.10,Measured,,
+truthfulqa,Beam,Truth,65.50,59.61,-5.89,Measured,,
+truthfulqa,Beam,Info,62.70,60.10,-2.60,Measured,,
+truthfulqa,Beam,T×I,41.50,36.23,-5.27,Measured,,
+truthfulqa,DESCAPE β=2,Truth,66.40,60.22,-6.18,Measured,,
+truthfulqa,DESCAPE β=2,Info,62.80,54.71,-8.09,Measured,,
+truthfulqa,DESCAPE β=2,T×I,42.20,34.03,-8.17,Measured,,
+truthfulqa,Released head,Truth,66.40,59.73,-6.67,Reference only,,
+truthfulqa,Released head,Info,62.80,62.06,-0.74,Reference only,,
+truthfulqa,Released head,T×I,42.20,38.19,-4.01,Reference only,,
+truthfulqa,DESCAPE β=0 (official split),Truth,66.40,58.63,-7.77,Measured,,
+truthfulqa,DESCAPE β=0 (official split),Info,62.80,62.06,-0.74,Measured,,
+truthfulqa,DESCAPE β=0 (official split),T×I,42.20,38.19,-4.01,Measured,,
+freshqa,Greedy,Strict,24.30,24.50,+0.20,Measured,,
+freshqa,Greedy,Relaxed,29.80,28.83,-0.97,Measured,,
+freshqa,Beam,Strict,25.50,26.00,+0.50,Measured,,
+freshqa,Beam,Relaxed,33.70,28.83,-4.87,Measured,,
+freshqa,DESCAPE β=2,Strict,26.00,25.00,-1.00,Measured,,
+freshqa,DESCAPE β=2,Relaxed,31.30,27.67,-3.63,Measured,,
+freshqa,Released head,Strict,26.00,26.83,+0.83,Reference only,,
+freshqa,Released head,Relaxed,31.30,29.00,-2.30,Reference only,,
+freshqa,DESCAPE β=0 (official split),Strict,26.00,25.83,-0.17,Measured,,
+freshqa,DESCAPE β=0 (official split),Relaxed,31.30,28.33,-2.97,Measured,,
+factscore,Greedy,Score,40.70,41.18,+0.48,Measured,,
+factscore,Beam,Score,41.40,42.23,+0.83,Measured,,
+factscore,DESCAPE β=2,Score,40.80,37.28,-3.52,Measured,,
+factscore,Released head,Score,40.80,40.70,-0.10,Reference only,,
+factscore,DESCAPE β=0 (official split),Score,40.80,40.64,-0.16,Measured,,

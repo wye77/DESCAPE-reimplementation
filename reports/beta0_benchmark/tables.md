@@ -1,3 +1,5 @@
+SoftEM rows use the published values as printed. The NQ and TriviaQA columns are probably swapped; see the [inferred correction](README.md#inferred-softem-correction-not-published-values).
+
 | Benchmark | Metric | Method | Published | Reproduced | Difference (pp) |
 |---|---|---|---:|---:|---:|
 | nq | EM | Greedy | 11.10 | 8.73 | -2.37 |

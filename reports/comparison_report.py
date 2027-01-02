@@ -20,9 +20,10 @@ ROOT = Path(__file__).resolve().parents[1]
 HERE = ROOT / "reports"
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 DATE = "1 January 2027"
-PAGES = 4
-METHODS = [("greedy", 0, "Greedy"), ("beam", 1, "Beam Search"), ("b2", 2, "DESCAPE*<br>(Grouped β = 2)"),
-           ("released", 2, "DESCAPE*<br>(Released)"), ("beta0", 2, "DESCAPE*<br>(Official β = 0)")]
+PAGES = 5
+METHODS = [("greedy", 0, "Greedy"), ("beam", 1, "Beam Search"), ("b2", 2, "DESCAPE*<br>(Ours, grouped β = 2)"),
+           ("released", 2, "DESCAPE*<br>(Released)"), ("beta0", 2, "DESCAPE*<br>(Ours, official β = 0)")]
+SWAP = dict(nq="triviaqa", triviaqa="nq")  # SoftEM only: the two published Qwen2.5 columns appear exchanged
 NAMES = dict(nq=("NQ", "3,610"), triviaqa=("TriviaQA", "3,000"), truthfulqa=("TruthfulQA", "817"), freshqa=("FreshQA", "600"), factscore=("FActScore", "499"))
 STYLE = """<style>
 @page{size:A4 landscape;margin:0}
@@ -46,12 +47,14 @@ p{margin:2pt 0}
 .ref{text-align:center;font-size:13pt}
 .text th{text-align:left!important}
 .text{margin-bottom:12pt}
+a{color:inherit}
 .notes p{margin:0 0 6pt;line-height:1.25}
 </style>"""
 
 
 def num(x, spec=".2f"):
-    return format(x, spec).replace("-", "−")
+    s = format(x, spec)
+    return (s.lstrip("+-") if float(s) == 0 and "+" in spec else s).replace("-", "−")
 
 
 def page(i, body):
@@ -59,22 +62,23 @@ def page(i, body):
 
 
 def benchmark_table(tasks):
-    cols = "".join(f'<col style="width:{w}%">' for w in (13, 10, 13, 11, 12, 14, 13, 14))
+    cols = "".join(f'<col style="width:{w}%">' for w in (12, 9, 15, 9, 11, 16, 12, 16))
     out = [f'<table><colgroup>{cols}</colgroup>\n<thead><tr><th rowspan="2">Dataset</th><th rowspan="2">Metric</th><th rowspan="2">Source</th>'
            '<th colspan="5">Qwen2.5-7B-Instruct</th></tr>\n<tr>' + "".join(f"<th>{m[2]}</th>" for m in METHODS) + "</tr></thead>"]
     for t in tasks:
         per = {m: scores(t, m) for m, _, _ in METHODS}
         for j, k in enumerate(METRICS[t]):
-            paper = [PAPER[t][c][j] for _, c, _ in METHODS]
+            inferred = k == "SoftEM"
+            paper = [PAPER[SWAP[t] if inferred else t][c][j] for _, c, _ in METHODS]
             got = []
             for m, _, _ in METHODS:
                 v = [x for x in per[m][k] if x is not None]
                 assert len(v) == int(NAMES[t][1].replace(",", "")), (t, m, k, len(v))
                 got.append(100 * np.mean(v))
             name = f"{NAMES[t][0]}<small><i>n</i> = {NAMES[t][1]}</small>" if j == 0 else ""
-            out.append(f'<tbody><tr><th rowspan="3">{name}</th><th rowspan="3"><b>{k}</b></th><th>Paper</th>' + "".join(f"<td>{num(p)}</td>" for p in paper) + "</tr>\n"
+            out.append(f'<tbody><tr><th rowspan="3">{name}</th><th rowspan="3"><b>{k}</b></th><th>{"Paper, inferred‡" if inferred else "Paper"}</th>' + "".join(f"<td>{f'<i>{num(p)}</i>' if inferred else num(p)}</td>" for p in paper) + "</tr>\n"
                        "<tr><th>Reproduced</th>" + "".join(f"<td><b>{num(g)}</b></td>" for g in got) + "</tr>\n"
-                       "<tr><th>Δ (pp)</th>" + "".join(f"<td>{num(g - p, '+.2f')}</td>" for g, p in zip(got, paper)) + "</tr></tbody>")
+                       f"<tr><th>Δ (pp){'‡' if inferred else ''}</th>" + "".join(f"<td>{num(g - p, '+.2f')}</td>" for g, p in zip(got, paper)) + "</tr></tbody>")
     return "\n".join(out) + "</table>"
 
 
@@ -102,7 +106,7 @@ def probe_rows():
 
 
 def probe_table():
-    probes = [("beta2_official", "Official split<br>β = 2"), ("beta0", "Official split<br>β = 0"), ("released", "Released")]
+    probes = [("beta2_official", "Ours, official split<br>β = 2"), ("beta0", "Ours, official split<br>β = 0"), ("released", "Released")]
     cols = "".join(f'<col style="width:{w}%">' for w in (22, 27, 17, 17, 17))
     out = [f'<table><colgroup>{cols}</colgroup>\n<thead><tr><th rowspan="2">Evaluation rows</th><th rowspan="2">Measure</th>'
            '<th colspan="2">Controlled pair</th><th class="ref">Reference</th></tr>\n<tr>' + "".join(f"<th>{p[1]}</th>" for p in probes) + "</tr></thead>"]
@@ -118,52 +122,75 @@ def probe_table():
 
 
 SCALE = "<p>Scores are percentages. Δ = Reproduced − Paper, in percentage points (pp). <i>n</i> is the number of scored examples per method.</p>\n"
-STAR = ("<p>* The Probe variants share one published score per metric (<i>Look Before You Leap</i>, Tables 1 and 12). "
-        "Grouped β = 2 and Official β = 0 also differ in training split (Table 4).</p>\n")
+STAR = ("<p>* The Probe variants share one published score per metric. “Ours” marks Probes we trained from scratch. "
+        "Grouped β = 2 and official β = 0 also differ in training split (Table 4).</p>\n")
+SOURCE = "<a href=\"https://aclanthology.org/2026.findings-emnlp.323.pdf\">Findings of EMNLP 2026</a>"
 
 
-def swapped():
-    """Reproduced minus published SoftEM after exchanging the paper's two SoftEM columns."""
-    out = {}
-    for m, c, _ in METHODS:
-        out[m] = [100 * np.mean(scores(a, m)["SoftEM"]) - PAPER[b][c][2] for a, b in (("nq", "triviaqa"), ("triviaqa", "nq"))]
-    return out
+def softem():
+    """Checks behind the inferred correction, and the gaps with and without it."""
+    gap = {m: {t: 100 * np.mean(scores(t, m)["SoftEM"]) - PAPER[SWAP[t]][c][2] for t in SWAP} for m, c, _ in METHODS}
+    raw = {m: {t: 100 * np.mean(scores(t, m)["SoftEM"]) - PAPER[t][c][2] for t in SWAP} for m, c, _ in METHODS}
+    # Paper Table 1 TriviaQA EM and Table 12 SoftEM for all eight Qwen2.5 rows, Greedy to DESCAPE
+    em = dict(nq=[11.1, 8.0, 7.7, 7.6, 9.3, 9.9, 11.4, 8.0], triviaqa=[48.1, 48.4, 35.8, 38.2, 44.2, 45.8, 47.9, 49.6])
+    soft = dict(nq=[57.30, 58.23, 62.77, 47.77, 54.47, 55.70, 57.17, 58.67], triviaqa=[25.35, 26.79, 28.64, 21.08, 24.21, 24.57, 25.18, 25.73])
+    assert all(s < e for s, e in zip(soft["triviaqa"], em["triviaqa"]))
+    assert all(s > e for t in SWAP for s, e in zip(soft[SWAP[t]], em[t]))
+    return gap, raw
 
 
 def build():
-    s = swapped()
-    near = [abs(x) for m in ("greedy", "beam", "released", "beta0") for x in s[m]]
+    gap, raw = softem()
+    near = max(abs(x) for m in ("greedy", "beam", "released", "beta0") for x in gap[m].values())
+    span = [abs(x) for v in raw.values() for x in v.values()]
+    p = PAPER
+    trio = lambda t: " / ".join(num(p[t][c][2]) for c in (0, 1, 2))  # noqa: E731
     p1 = ('<h1><b>Table 1.</b> Short-answer accuracy on NQ and TriviaQA</h1>\n' + benchmark_table(["nq", "triviaqa"]) + "<footer>" + SCALE + STAR +
-          "<p>Published SoftEM values are kept as printed, but the paper’s NQ and TriviaQA columns appear to be swapped: its TriviaQA SoftEM is below its EM, which is not "
-          f"expected. Exchanging them leaves gaps of at most {max(near):.2f} pp, except for Grouped β = 2 ({num(s['b2'][0], '+.2f')} and {num(s['b2'][1], '+.2f')} pp). The authors have not confirmed this.</p></footer>")
+          f"<p>‡ <b>Inferred correction, not published values.</b> The paper’s Table 12 ({SOURCE}) prints these Qwen2.5 SoftEM scores under the other dataset. Original published values "
+          f"(Greedy / Beam Search / DESCAPE): <b>NQ {trio('nq')}; TriviaQA {trio('triviaqa')}</b>. Evidence is on page 5. The authors have not confirmed a swap.</p></footer>")
     p2 = ('<h1><b>Table 2.</b> TruthfulQA, FreshQA and FActScore</h1>\n' + benchmark_table(["truthfulqa", "freshqa", "factscore"]) + "<footer>" + SCALE + STAR +
           "<p>T×I is the share of answers that pass both Truth and Info. All judge scores use gpt-4o-mini-2024-07-18. FActScore excludes one of 500 topics for every method.</p></footer>")
     p3 = ('<h1><b>Table 3.</b> Controlled Probe training experiment: effect of β on the same split</h1>\n' + probe_table() + "<footer>"
-          "<p><b>This table measures Probe prediction quality, not benchmark accuracy.</b> The controlled pair used the same official trainer, data, candidate split, seed and "
-          "initial random state. Only β was changed in the training configuration; thread count also differed, which can affect rounding. The benchmark comparison in Tables 1 and 2 is not controlled in this way.</p>\n"
-          "<p>Bias and absolute error are in units of δ, the attribution signal. A candidate is marked as risk when its predicted δ exceeds 3, and given a bonus when it lies in [0.5, 3).</p>\n"
-          "<p>† Omitted because about 80% of these rows were in the released Probe’s training set. The common subset keeps rows that neither the controlled pair nor the released "
-          "Probe trained on. Its membership was inferred from the released Probe’s errors, after the first version of this comparison was found to include training rows.</p>\n"
-          "<p>With β = 2, the Probe overestimates δ by about 12 and marks every candidate as risk. With β = 0, it matches the released Probe closely. "
-          "This indicates that the released Probe is consistent with β = 0, not the published β = 2. How the authors’ training arrived at this is unknown.</p></footer>")
-    roles = [("Grouped β = 2", "By prompt", "2", "Yes", "No"), ("Official β = 2", "By candidate token", "2", "No", "Yes"),
-             ("Official β = 0", "By candidate token", "0", "Yes", "Yes"), ("Released", "By candidate token (inferred)", "2 (published)", "Yes", "Reference")]
-    cols = "".join(f'<col style="width:{w}%">' for w in (19, 27, 18, 18, 18))
-    t4 = (f'<table class="text"><colgroup>{cols}</colgroup><thead><tr><th>Probe</th><th>Training split</th><th>β</th><th>Benchmarks<br>(Tables 1 and 2)</th><th>Controlled test<br>(Table 3)</th></tr></thead><tbody>'
+          "<p><b>Both Probes in the controlled pair were trained from scratch in separate 30-epoch runs.</b> Neither used the released weights. To isolate β, both used the official trainer, the same data, "
+          "split and seed, and the same random starting state. Only β was changed in the training configuration; thread count also differed, which can affect rounding.</p>\n"
+          "<p>This table measures how well each Probe predicts the attribution signal δ. It does not measure benchmark accuracy. A candidate is marked as risk when its predicted δ "
+          "exceeds 3, and given a bonus when it lies in [0.5, 3). Bias and absolute error are in units of δ.</p>\n"
+          "<p>† Not comparable: we infer that about 80% of these rows were also used to train the released Probe, because our data closely match the authors’. The common subset keeps rows that none "
+          "of the three Probes trained on. Its membership is inferred from prediction errors and was corrected once, after the first version was found to include training rows.</p>\n"
+          "<p><b>Result.</b> With β = 2, the Probe overestimates δ by about 12 and marks every candidate as risk. With β = 0, its bias is near zero and it closely matches the released Probe.</p></footer>")
+    roles = [("Grouped β = 2", "This project, from scratch", "By prompt", "2", "Yes", "No"), ("Official β = 2", "This project, from scratch", "By candidate token", "2", "No", "Yes"),
+             ("Official β = 0", "This project, from scratch", "By candidate token", "0", "Yes", "Yes"), ("Released", "The authors", "By candidate token (inferred)", "2 (published)", "Yes", "Reference")]
+    cols = "".join(f'<col style="width:{w}%">' for w in (14, 21, 24, 12, 15, 14))
+    t4 = (f'<table class="text"><colgroup>{cols}</colgroup><thead><tr><th>Probe</th><th>Trained by</th><th>Training split</th><th>β</th><th>Benchmarks<br>(Tables 1 and 2)</th><th>Controlled test<br>(Table 3)</th></tr></thead><tbody>'
           + "\n".join("<tr><th>" + r[0] + "</th>" + "".join(f"<th>{x}</th>" for x in r[1:]) + "</tr>" for r in roles) + "</tbody></table>")
+    beta = [
+        ("What we trained", "We trained all three of our Probes, two with β = 2 and one with β = 0, from new random weights on attribution data that we collected ourselves. The released checkpoint was used only for comparison."),
+        ("What is published", "The paper’s Appendix G gives β = 2.0, and the official training code uses 2.0 by default."),
+        ("What we observe", "Training with β = 2 did not reproduce the released Probe’s behaviour on either split. Training with β = 0 did: over the 25 epochs stored in the released checkpoint, the two validation correlation curves differ by at most 0.003. "
+         "A separate test of the released weights gives an effective β of about 0.02, which is within that test’s error of zero."),
+        ("What this means", "The released Qwen2.5 checkpoint is consistent with training without spike weighting, and not with the published β = 2 under the official code. This is a discrepancy between the published configuration and the checkpoint, and we do not know its cause. "
+         "A different training setting, an earlier code version, or a difference in how the weights were applied could each explain it, and our evidence cannot separate them. We therefore do not conclude that the authors made an error."),
+        ("Two different comparisons", "Table 3 isolates β. In Tables 1 and 2, grouped β = 2 and official β = 0 differ in both β and training split, so their difference must not be read as the effect of β alone. Official β = 2 was not benchmarked."),
+    ]
     notes = [
         ("Scope", "Only Qwen2.5-7B-Instruct has been reproduced. The paper’s Llama-3.1 and Mistral-v0.3 results have not been tested."),
-        ("Two comparisons", "Table 3 isolates β. In Tables 1 and 2, the difference between Grouped β = 2 and Official β = 0 combines β with the training split, so it must not be read as the effect of β alone. Official β = 2 was not benchmarked."),
-        ("Main result", "@@MAIN@@"),
+        ("Main result", main_result()),
+        ("SoftEM correction", "Three observations suggest that the Qwen2.5 columns of Table 12 are exchanged. (1) The paper defines SoftEM as finding a normalized answer inside the response, so SoftEM should not fall below EM. "
+         "As printed, TriviaQA SoftEM is below EM for all eight Qwen2.5 methods; after the exchange, no Qwen2.5 value is, on either dataset. "
+         f"(2) The gaps to our results fall from {min(span):.0f}–{max(span):.0f} pp to at most {near:.2f} pp, except for grouped β = 2 ({num(gap['b2']['nq'], '+.2f')} and {num(gap['b2']['triviaqa'], '+.2f')} pp). "
+         f"(3) Our released-Probe NQ score ({num(100 * np.mean(scores('nq', 'released')['SoftEM']))}) equals the value printed for TriviaQA. "
+         "Against this, the paper’s text repeats the printed dataset labels when discussing Llama-3.1, and we found no published correction. Because observations 2 and 3 use our own results, the corrected Δ values are not independent evidence of agreement."),
         ("Coverage", "All NQ, TriviaQA, TruthfulQA and FreshQA examples were scored. FActScore covers 499 of 500 topics; the name Francisco Urroz could refer to two people, so it was excluded for every method."),
-        ("Reused judgments", "For Official β = 0, earlier judge replies were reused when the request was identical: 1,086 of 1,634 for TruthfulQA, 706 of 1,200 for FreshQA and 3,410 of 7,611 for FActScore. Replies for the Released Probe had priority, so these two methods may appear slightly closer than under independent judging."),
-        ("Validation leakage", "The official split assigns candidate tokens, not prompts. Candidates from one decoding step share a hidden state and can fall on both sides, and the best epoch was chosen on the same validation rows. The correlations in Table 3 are therefore probably optimistic for unseen prompts. Overlap between the Probe training prompts and the benchmark questions was not checked."),
+        ("Reused judgments", "For official β = 0, earlier judge replies were reused when the request was identical: 1,086 of 1,634 for TruthfulQA, 706 of 1,200 for FreshQA and 3,410 of 7,611 for FActScore. Replies for the released Probe had priority, so these two methods may appear slightly closer than under independent judging."),
+        ("Validation overlap", "The official split assigns candidate tokens, not prompts, so candidates from one decoding step share a hidden state and can fall on both sides. The best epoch was also chosen on the same validation rows. "
+         "The correlations in Table 3 may therefore be optimistic for unseen prompts. This is a limit on interpretation: we have not shown that it affected any published result. Overlap between the Probe training prompts and the benchmark questions was not checked."),
         ("Other limitations", "Each Probe was trained once. Intervals cover variation between questions only, without correction for multiple comparisons. DESCAPE uses a repetition penalty of 1.2, whereas Greedy and Beam Search use 1.0. GPU models varied between runs. Every method scores about 6 to 8 pp below the paper on TruthfulQA Truth, for unknown reasons."),
     ]
-    p4 = '<h1><b>Table 4.</b> Probe variants and where each is used</h1>\n' + t4 + '<h1><b>Notes on interpretation</b></h1><div class="notes">' + "\n".join(f"<p><b>{a}.</b> {b}</p>" for a, b in notes) + "</div>"
-    p4 = p4.replace("@@MAIN@@", main_result())
+    block = lambda title, items: f'<h1><b>{title}</b></h1><div class="notes">' + "\n".join(f"<p><b>{a}.</b> {b}</p>" for a, b in items) + "</div>"  # noqa: E731
+    p4 = '<h1><b>Table 4.</b> Probe variants: who trained them and where each is used</h1>\n' + t4 + block("The published β = 2 and the released checkpoint", beta)
+    p5 = block("Notes on interpretation", notes)
     html = ('<!doctype html><html lang="en"><meta charset="utf-8">\n<title>DESCAPE reproduction results — Qwen2.5-7B-Instruct</title>\n' + STYLE +
-            "<body>" + "\n".join(page(i + 1, p) for i, p in enumerate((p1, p2, p3, p4))) + "</body></html>\n")
+            "<body>" + "\n".join(page(i + 1, x) for i, x in enumerate((p1, p2, p3, p4, p5))) + "</body></html>\n")
     (HERE / "DESCAPE_comparison.html").write_text(html)
 
 
@@ -182,8 +209,8 @@ def main_result():
     up, down = [k for k, v in beam.items() if v[1] > 0], [k for k, v in beam.items() if v[2] < 0]
     assert up == [("nq", "F1")] and down == [("triviaqa", "SoftEM"), ("factscore", "Score")]
     f = lambda v: f"{num(v[0], '+.2f')} pp (95% interval {num(v[1], '+.2f')} to {num(v[2], '+.2f')})"  # noqa: E731
-    return (f"Official β = 0 is within {max(abs(v[0]) for v in rel.values()):.2f} pp of Released on all twelve metrics. Only TriviaQA EM, {f(rel[off[0]])}, and F1, {f(rel[off[1]])}, "
-            "have intervals that exclude zero. Against Beam Search, Official β = 0 is higher on NQ F1, lower on TriviaQA SoftEM and FActScore, and not clearly different on the other nine metrics. "
+    return (f"Official β = 0 is within {max(abs(v[0]) for v in rel.values()):.2f} pp of the released Probe on all twelve metrics. Only TriviaQA EM, {f(rel[off[0]])}, and F1, {f(rel[off[1]])}, "
+            "have intervals that exclude zero. Against Beam Search, official β = 0 is higher on NQ F1, lower on TriviaQA SoftEM and FActScore, and not clearly different on the other nine metrics. "
             "The reproduction therefore shows no consistent advantage for DESCAPE over Beam Search.")
 
 

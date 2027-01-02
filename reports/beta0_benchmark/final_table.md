@@ -12,3 +12,5 @@
 | FreshQA | Strict | 24.30 / 25.50 / 26.00 | 24.50 (+0.20) | 26.00 (+0.50) | 25.00 (−1.00) | 26.83 (+0.83) | 25.83 (−0.17) |
 | FreshQA | Relaxed | 29.80 / 33.70 / 31.30 | 28.83 (−0.97) | 28.83 (−4.87) | 27.67 (−3.63) | 29.00 (−2.30) | 28.33 (−2.97) |
 | FActScore | Score | 40.70 / 41.40 / 40.80 | 41.18 (+0.48) | 42.23 (+0.83) | 37.28 (−3.52) | 40.70 (−0.10) | 40.64 (−0.16) |
+
+SoftEM rows use the published values as printed. The NQ and TriviaQA columns are probably swapped; see the [inferred correction](README.md#inferred-softem-correction-not-published-values).

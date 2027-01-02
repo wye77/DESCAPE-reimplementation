@@ -7,6 +7,8 @@
 - [Detailed results](reports/reproduction_results.md): training, ablation and latency tables
 - [β = 0 benchmark report](reports/beta0_benchmark/README.md) · [β ablation on 100 prompts](reports/reproduction_report.md)
 
+**SoftEM:** the final report exchanges the paper’s Qwen2.5 NQ and TriviaQA SoftEM values, which appear to be swapped in its Table 12. This is our inference, not confirmed by the authors. The original values are kept in a footnote and in [benchmark.csv](reports/aggregates/benchmark.csv).
+
 Only Qwen2.5-7B-Instruct has been reproduced. The paper’s Llama-3.1 and Mistral-v0.3 results have not been tested.
 
 **Code and run guides:** [Independent implementation](reimplementation/README.md) · [Full training](chtc/FULL_RUN.md) · [Generation](bench08/README.md) · [Ablation](bench09/README.md) · [Evaluation](bench10/README.md)

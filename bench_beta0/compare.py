@@ -82,7 +82,8 @@ def main():
     with (OUT / "comparison.csv").open("w", newline="") as f:
         w = csv.writer(f); w.writerow(["task", "method", "metric", "paper", "reproduced", "difference_pp"])
         w.writerows([*r[:3], r[3], f2(r[4]), f2(r[5], "+")] for r in rows)
-    L = ["| Benchmark | Metric | Method | Published | Reproduced | Difference (pp) |", "|---|---|---|---:|---:|---:|"]
+    L = ["SoftEM rows use the published values as printed. The NQ and TriviaQA columns are probably swapped; see the [inferred correction](README.md#inferred-softem-correction-not-published-values).", "",
+         "| Benchmark | Metric | Method | Published | Reproduced | Difference (pp) |", "|---|---|---|---:|---:|---:|"]
     L += [f"| {r[0]} | {r[2]} | {r[1]} | {r[3]:.2f} | {f2(r[4])} | {f2(r[5], '+')} |" for r in rows]
     L += ["", "| Benchmark | Metric | β=0 minus | n | Difference (pp) | 95% interval |", "|---|---|---|---:|---:|---:|"]
     L += [f"| {r[0]} | {r[1]} | {r[2]} | {r[3]} | {r[4]:+.2f} | {r[5]:+.2f} to {r[6]:+.2f} |" for r in pairs]
